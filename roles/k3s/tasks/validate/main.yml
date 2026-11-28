@@ -15,6 +15,18 @@
     fail_msg: "k3s_datastore_role must be 'standalone', 'cluster-init', or 'join'. Current value: '{{ k3s_datastore_role }}'"
   when: k3s_role == 'server'
 
+# k3s switches forwarding on at runtime, but core writes ip_forward=0 to 99-ansible-core.conf
+# unless told otherwise: the next reload of that file (or a reboot) silently cuts pod routing.
+- name: Assert core keeps IP forwarding on for this k3s node
+  ansible.builtin.assert:
+    that:
+      - not (core_manage_sysctl | default(false) | bool) or (core_sysctl_ip_forward | default(false) | bool)
+    fail_msg: >-
+      core_manage_sysctl is on but core_sysctl_ip_forward is false: core writes
+      net.ipv4.ip_forward=0, and any later sysctl reload or reboot breaks cross-node pod
+      traffic and ingress DNAT. Set core_sysctl_ip_forward: true for k3s nodes.
+  when: k3s_state | default('present') == 'present'
+
 - name: Assert control plane inventory group exists
   ansible.builtin.assert:
     that:

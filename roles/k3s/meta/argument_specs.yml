@@ -223,6 +223,16 @@ argument_specs:
         type: str
         default: ""
         description: Kubelet C(system-reserved) (e.g. C(cpu=500m,memory=512Mi)); empty omits it.
+      k3s_sysctl:
+        type: dict
+        default:
+          kernel.apparmor_restrict_unprivileged_unconfined: 0
+        description:
+          - >-
+            Kernel settings for container hosts, written to C(/etc/sysctl.d/90-k3s.conf) and loaded live;
+            keys the running kernel lacks are skipped; C({}) disables. The default turns off
+            C(kernel.apparmor_restrict_unprivileged_unconfined), which on newer Ubuntu (26.04 / AppArmor 5)
+            makes runc stack the containerd profile so processes of one container cannot signal each other.
 
       # -----------------------------------------------------------------------
       # Mirror registry

@@ -14,6 +14,7 @@ Designed for **systemd** Linux. **Gather facts** must be enabled so host archite
 | **Role dependency** | **`asset`** (declared in `meta/main.yml`) for K3s binary downloads and local caching. |
 | **Target OS** | **systemd** Linux (Debian, Ubuntu, RHEL/Fedora family); privilege escalation (`become: true`) required for service units, firewall rules, and `/etc/rancher/k3s` configuration. |
 | **Facts** | `gather_facts: true` required (`ansible_facts['nodename']`, default IPv4/v6 addresses, and OS family). |
+| **IP forwarding** | Pods are routed through the host. When `core` manages sysctl (`core_manage_sysctl`, default on), set `core_sysctl_ip_forward: true` on k3s nodes — otherwise core writes `net.ipv4.ip_forward=0` and the next reload/reboot cuts pod traffic. The role asserts this. |
 
 ---
 
@@ -32,9 +33,9 @@ Designed for **systemd** Linux. **Gather facts** must be enabled so host archite
 `tasks/main.yml` runs in two execution branches depending on `k3s_state`:
 
 ### Provisioning & Management Branch (`k3s_state: present`)
-1. **validate** — Assert node execution mode, server datastore role, and inventory group existence (`validate/main.yml`).
+1. **validate** — Assert node execution mode, server datastore role, IP forwarding kept on by `core`, and inventory group existence (`validate/main.yml`).
 2. **install** — Remove legacy env files and deploy K3s binary asset via **`asset`** role (`install/main.yml`).
-3. **configure** — Render `/etc/rancher/k3s/k3s.env`, systemd service units, and `/etc/rancher/k3s/config.yaml` (`configure/main.yml`).
+3. **configure** — Apply `k3s_sysctl` (`/etc/sysctl.d/90-k3s.conf`), render `/etc/rancher/k3s/k3s.env`, systemd service units, and `/etc/rancher/k3s/config.yaml` (`configure/main.yml`).
 4. **firewall** — Assemble and merge K3s port rules into `core` firewall role (`firewall/main.yml`); before the cluster step so joining servers can reach etcd/API on every peer.
 5. **hosts bootstrap** — Temporarily add `k3s_control_plane_domain` to `/etc/hosts` for joining nodes (`tasks/main.yml`).
 6. **cluster** — Bootstrap primary control plane (`server_init.yml`), join secondary servers (`server_join.yml`), or join worker agents (`agent.yml`).
@@ -105,8 +106,20 @@ Designed for **systemd** Linux. **Gather facts** must be enabled so host archite
 | `k3s_cpu_manager_policy` | `"none"` | Kubelet CPU manager policy. `static` gives whole dedicated cores to Guaranteed containers whose CPU limit is an integer, leaving everything else on the shared pool. Requires reserved CPU > 0 (below), or the kubelet refuses to start. Changing it on a live node discards `/var/lib/kubelet/cpu_manager_state`, which the role handles. |
 | `k3s_kube_reserved` | `""` | e.g. `"cpu=500m,memory=512Mi"` — resources withheld from pods for Kubernetes daemons. |
 | `k3s_system_reserved` | `""` | e.g. `"cpu=500m,memory=512Mi"` — resources withheld for the OS. |
+| `k3s_sysctl` | `{kernel.apparmor_restrict_unprivileged_unconfined: 0}` | Kernel settings for container hosts, in `/etc/sysctl.d/90-k3s.conf` (loaded live). Keys the running kernel lacks are skipped; `{}` disables; additive (removing a key leaves its line). See *AppArmor on newer Ubuntu* below. `core`'s `99-ansible-core.conf` loads later and wins if it sets the same key. |
 | `k3s_env` | `{}` | Arbitrary extra environment variables rendered into `/etc/rancher/k3s/k3s.env` (e.g. image-pull proxy settings, see below). |
 | `k3s_manifests` | `[]` | List of additional Kubernetes YAML manifests to deploy into `/var/lib/rancher/k3s/server/manifests/`. |
+
+#### AppArmor on newer Ubuntu (why `k3s_sysctl` has a default)
+
+Ubuntu 26.04 (AppArmor 5) ships `kernel.apparmor_restrict_unprivileged_unconfined=1`. With it,
+runc's switch into containerd's `cri-containerd.apparmor.d` profile is converted into a stack,
+so processes of the same container carry different labels (`cri-containerd.apparmor.d//&unconfined`)
+and every signal between them is denied. Symptoms: multi-process containers hang (PostgreSQL
+connections stuck in `authentication`, readiness/liveness probes time out), `kubectl exec` hangs;
+`dmesg` shows `apparmor="DENIED" operation="signal" profile="cri-containerd.apparmor.d"`. The role
+sets it to `0` (the 24.04 behaviour). Containers started before the change keep the stacked label:
+restart their pods.
 
 ### Offline / Mirror Registry Settings
 

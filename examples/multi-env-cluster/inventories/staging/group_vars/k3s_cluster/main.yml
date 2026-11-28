@@ -4,6 +4,7 @@ k3s_version: "v1.36.3+k3s1"
 k3s_token: "{{ vault_k3s_token }}"      # fixed token → rebuilds join the same cluster
 k3s_node_ip: "{{ vault_hosts[inventory_hostname].private_ip }}"
 k3s_flannel_backend: vxlan
+core_sysctl_ip_forward: true            # pods are routed: core would otherwise write ip_forward=0
 
 # API only from admin network; HTTP(S) ingress is public by design.
 k3s_firewall_allowed_api_cidrs: ["{{ vault_admin_cidr }}"]
