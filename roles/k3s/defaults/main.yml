@@ -113,6 +113,14 @@ k3s_cpu_manager_policy: "none"     # "none" | "static"
 k3s_kube_reserved: ""              # e.g. "cpu=500m,memory=512Mi"
 k3s_system_reserved: ""            # e.g. "cpu=500m,memory=512Mi"
 
+# Kernel settings container hosts need, in /etc/sysctl.d/90-k3s.conf (loaded live). Keys the running
+# kernel lacks are skipped; {} disables. apparmor_restrict_unprivileged_unconfined defaults to 1 on
+# newer Ubuntu (seen on 26.04 / AppArmor 5): runc's switch into the containerd profile becomes a
+# stack, processes of one container stop matching as AppArmor peers and signals between them are
+# denied (PostgreSQL hangs in "authentication", kubectl exec hangs). 0 is the 24.04 behaviour.
+k3s_sysctl:
+  kernel.apparmor_restrict_unprivileged_unconfined: 0
+
 # Offline / Mirror Registry Settings
 # When k3s_internet_restricted is enabled, all k3s system chart images
 # (Traefik, CoreDNS, metrics-server, local-storage, servicelb, helm controller, ...) and the sandbox pause image are pulled from the mirror.

@@ -7,6 +7,27 @@
     owner: root
     group: root
 
+# Only keys this kernel provides: older kernels lack e.g. the AppArmor restriction knob.
+- name: Check which k3s_sysctl keys the kernel provides
+  ansible.builtin.stat:
+    path: "/proc/sys/{{ item.key | replace('.', '/') }}"
+  loop: "{{ k3s_sysctl | default({}, true) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: _k3s_sysctl_keys
+
+- name: Apply k3s node sysctl settings
+  ansible.posix.sysctl:
+    name: "{{ item.item.key }}"
+    value: "{{ item.item.value }}"
+    sysctl_file: /etc/sysctl.d/90-k3s.conf
+    sysctl_set: true
+    reload: true
+    state: present
+  loop: "{{ _k3s_sysctl_keys.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item.key }}={{ item.item.value }}"
+
 - name: Reject kubelet-arg inside k3s_config
   ansible.builtin.assert:
     that: (k3s_config | default({}, true))['kubelet-arg'] is not defined

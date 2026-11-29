@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.1] - 2026-11-28
+
+### Fixed
+- **k3s**: containers on Ubuntu 26.04 (AppArmor 5) nodes could not signal their own processes —
+  `kernel.apparmor_restrict_unprivileged_unconfined=1` makes runc stack the containerd profile,
+  so PostgreSQL hung in "authentication", probes timed out and `kubectl exec` hung. New
+  `k3s_sysctl` (default sets it to `0`, written to `/etc/sysctl.d/90-k3s.conf`, keys missing
+  from the kernel skipped).
+- **k3s**: the role now fails early when `core` manages sysctl without
+  `core_sysctl_ip_forward: true` — core writes `net.ipv4.ip_forward=0`, and the next sysctl
+  reload or reboot silently broke cross-node pod traffic and ingress. The `multi-env-cluster`
+  example sets it.
+
 ## [1.8.0] - 2026-11-28
 
 ### Added

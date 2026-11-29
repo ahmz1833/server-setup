@@ -81,6 +81,8 @@ operation or break-glass, and record them.
 | Firewall rules vanish after Docker/k3s restart | something flushed INPUT; the collection's `host-firewall-enforce` service re-inserts `HOST-FIREWALL` — check it is running |
 | Ansible "changed" every run | non-idempotent task (shell without `changed_when`, templated timestamps) |
 | Var change has no effect | precedence override, wrong group, typo in var name (argument_specs warn only for known options) |
+| k8s pods reachable only from their own node, ingress dead, webhooks time out | `net.ipv4.ip_forward=0`: core writes it unless `core_sysctl_ip_forward: true` (the k3s role now asserts it), and a sysctl reload or reboot applies it over k3s's runtime value. Check `sysctl net.ipv4.ip_forward` |
+| k8s pods hang, probes time out, `kubectl exec` hangs (Ubuntu 26.04 nodes) | AppArmor denies signals inside containers: `dmesg` shows `apparmor="DENIED" operation="signal" profile="cri-containerd.apparmor.d"`. `kernel.apparmor_restrict_unprivileged_unconfined` must be `0` (k3s role `k3s_sysctl` default); restart the affected pods |
 
 ## 5. Reporting
 
