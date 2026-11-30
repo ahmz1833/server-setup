@@ -6,6 +6,7 @@
       register: _asset_which
       failed_when: false
       changed_when: false
+      check_mode: false  # read-only probe; skipped in check mode it would look like a fresh install
       when:
         - asset_dest is undefined
         - (asset_type | default('binary')) == 'binary'
@@ -36,6 +37,7 @@
           register: _asset_version_binary
           changed_when: false
           failed_when: false
+          check_mode: false  # read-only probe; without it check mode always "reinstalls" and fails staging
           when: (asset_type | default('binary')) == 'binary'
 
         - name: "Get version for file/package: {{ asset_name }}"
@@ -158,8 +160,20 @@
     - _asset_install_needed
     - _asset_use_cache
 
+# Staging needs real temp dirs and downloads, which check mode cannot create: report the pending
+# install instead of failing on it.
+- name: "Would install/update asset (check mode): {{ asset_name }}"
+  ansible.builtin.debug:
+    msg: "{{ asset_name }}: installed {{ _asset_installed_version | default('none', true) }}, target {{ _asset_target_ver }}"
+  changed_when: true
+  when:
+    - _asset_install_needed
+    - ansible_check_mode
+
 - name: "Update/Install asset: {{ asset_name }}"
-  when: _asset_install_needed
+  when:
+    - _asset_install_needed
+    - not ansible_check_mode
   block:
     - name: "Prepare staging paths for {{ asset_name }}"
       block:
