@@ -250,7 +250,7 @@ Options: `core_enable_ipv6`, `core_firewall_allow_ping`, `core_firewall_block_sc
 | `k3s_env` | dict | `{}` | Environment variables rendered into `/etc/rancher/k3s/k3s.env` (e.g. `HTTP_PROXY`, `NO_PROXY`). |
 | `k3s_firewall_allowed_api_cidrs` | list[str] | `["0.0.0.0/0"]` | Source CIDRs allowed to the API server port (servers only). |
 | `k3s_firewall_allowed_etcd_cidrs` | list[str] | `[]` | Source CIDRs for etcd ports 2379/2380 on servers; empty allows all control plane node IPs. |
-| `k3s_firewall_allowed_ingress_cidrs` | list[str] | `["0.0.0.0/0"]` | Source CIDRs allowed to Traefik exposed ports (only when Traefik and ServiceLB are enabled); `[]` opens nothing. |
+| `k3s_firewall_allowed_ingress_cidrs` | list[str] | `["0.0.0.0/0"]` | Source CIDRs allowed to Traefik's ingress ports: the exposedPorts while ServiceLB is enabled; with ServiceLB disabled, the hostPorts only when they are exactly 80/443 (other hostPorts, e.g. behind a host Nginx, stay closed). `[]` opens nothing. |
 | `k3s_firewall_allowed_kubelet_cidrs` | list[str] | `[]` | Source CIDRs for kubelet port 10250; empty allows all cluster node IPs. |
 | `k3s_firewall_enable_nodeport` | bool | `false` | Open the NodePort range (TCP and UDP). |
 | `k3s_firewall_facts_file` | str | `"/etc/ansible/facts.d/k3s.fact"` | Local fact file for persisted firewall rules. |
