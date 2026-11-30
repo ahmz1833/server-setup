@@ -23,16 +23,25 @@ spec:
 {% endif %}
 {% set t_fh = (t_cfg.forwardedHeaders if (t_cfg.forwardedHeaders is defined and t_cfg.forwardedHeaders is mapping) else {}) %}
 {% set svc_ann = (t_svc.annotations if (t_svc.annotations is defined and t_svc.annotations is mapping) else {}) %}
+{# Effective Service type: explicit, or ClusterIP when servicelb is off and no traffic policy is set. #}
+{% if svc_type | length > 0 %}
+{%   set eff_type = svc_type %}
+{% elif svc_policy | length == 0 and k3s_disable_servicelb | default(false) | bool %}
+{%   set eff_type = 'ClusterIP' %}
+{% else %}
+{%   set eff_type = '' %}
+{% endif %}
+{# Traefik chart >= 40 (the supported range) reads the type from service.spec.type. #}
 {% if svc_type | length > 0 or svc_policy | length > 0 or svc_ann | length > 0 %}
     service:
-{% if svc_type | length > 0 %}
-      type: {{ svc_type }}
-{% elif svc_policy | length == 0 and k3s_disable_servicelb | default(false) | bool %}
-      type: ClusterIP
+{% if svc_policy | length > 0 or eff_type | length > 0 %}
+      spec:
+{% if eff_type | length > 0 %}
+        type: {{ eff_type }}
 {% endif %}
 {% if svc_policy | length > 0 %}
-      spec:
         externalTrafficPolicy: {{ svc_policy }}
+{% endif %}
 {% endif %}
 {% if svc_ann | length > 0 %}
       annotations:
@@ -40,7 +49,8 @@ spec:
 {%- endif %}
 {% elif k3s_disable_servicelb | default(false) | bool %}
     service:
-      type: ClusterIP
+      spec:
+        type: ClusterIP
 {% endif %}
 {% if deploy_kind | length > 0 %}
     deployment:

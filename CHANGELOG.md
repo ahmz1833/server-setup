@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.4] - 2026-11-30
+
+### Fixed
+- **k3s**: the Traefik Service type was written to `service.type`, which Traefik chart v40 (bundled
+  with k3s v1.36) silently ignores — it reads `service.spec.type`. An explicit
+  `k3s_traefik_config.service.type`, and the `ClusterIP` default with `k3s_disable_servicelb`, had
+  no effect: the Service stayed `LoadBalancer` and servicelb kept ports 80/443, so a hostPort
+  Traefik could not start. The type is now rendered as `service.spec.type`.
+
+### Changed
+- **k3s**: `k3s_traefik_config` targets Traefik chart v40+ only (older bundled charts read
+  `service.type`, so a type override has no effect there).
+
 ## [1.8.3] - 2026-11-30
 
 ### Fixed
