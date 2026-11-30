@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.5] - 2026-11-30
+
+### Fixed
+- **k3s**: uninstall left pods running (`KillMode=process`, no `k3s-killall.sh` with the binary
+  install), so their CNI state leaked into the next install — a stale hostPort DNAT later
+  black-holed ingress. Uninstall now does what `k3s-killall.sh` does.
+
 ## [1.8.4] - 2026-11-30
 
 ### Fixed

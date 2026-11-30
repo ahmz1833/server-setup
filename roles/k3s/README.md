@@ -362,6 +362,10 @@ k3s_servers:
 
 > **Note**: `k3s_state: uninstall` is an alias of `absent`.
 
+Uninstall also does what `k3s-killall.sh` does (not shipped with the binary install): kills the
+pods, removes their network state (`/var/lib/cni`, CNI/flannel interfaces) and drops only the
+k3s/CNI/flannel iptables rules.
+
 ## Upgrading K3s
 
 Upgrades are version-driven: bump `k3s_version` and re-run the role (see `examples/rolling-upgrade.yml` for a rolling server/agent sequence). The binary is replaced in place by the `asset` role and the cluster is upgraded in place.
