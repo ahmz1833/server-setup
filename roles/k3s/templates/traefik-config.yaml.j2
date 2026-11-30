@@ -31,16 +31,12 @@ spec:
 {% else %}
 {%   set eff_type = '' %}
 {% endif %}
-{# Chart >= 40 reads service.spec.type; older charts read service.type and reject a duplicate. #}
-{% set type_in_spec = (_k3s_traefik_chart_major | default(40) | int) >= 40 %}
+{# Traefik chart >= 40 (the supported range) reads the type from service.spec.type. #}
 {% if svc_type | length > 0 or svc_policy | length > 0 or svc_ann | length > 0 %}
     service:
-{% if eff_type | length > 0 and not type_in_spec %}
-      type: {{ eff_type }}
-{% endif %}
-{% if svc_policy | length > 0 or (eff_type | length > 0 and type_in_spec) %}
+{% if svc_policy | length > 0 or eff_type | length > 0 %}
       spec:
-{% if eff_type | length > 0 and type_in_spec %}
+{% if eff_type | length > 0 %}
         type: {{ eff_type }}
 {% endif %}
 {% if svc_policy | length > 0 %}
@@ -53,12 +49,8 @@ spec:
 {%- endif %}
 {% elif k3s_disable_servicelb | default(false) | bool %}
     service:
-{% if type_in_spec %}
       spec:
         type: ClusterIP
-{% else %}
-      type: ClusterIP
-{% endif %}
 {% endif %}
 {% if deploy_kind | length > 0 %}
     deployment:
