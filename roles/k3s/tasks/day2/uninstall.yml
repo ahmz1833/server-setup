@@ -37,29 +37,24 @@
     - k3s-agent
   failed_when: false
 
-# k3s units run with KillMode=process (pods survive a service stop, by design), and this role
-# installs the bare binary, so the official k3s-killall.sh/k3s-uninstall.sh are usually absent.
-# Without this step the pods kept running with their containerd state deleted; the next install
-# killed them as leaked shims without CNI teardown, leaving hostPort DNAT rules and IP
-# reservations behind (a stale DNAT later black-holed ingress). Mirrors k3s-killall.sh.
+# KillMode=process keeps pods alive across a service stop, and the binary install has no
+# k3s-killall.sh: without this, pods outlive the uninstall and their CNI state (hostPort DNAT,
+# IP reservations) leaks into the next install.
 - name: Kill K3s pods and remove their network state (k3s-killall equivalent)
   ansible.builtin.shell: |
     set -uo pipefail
-    # 1. Pod processes: every containerd shim started by k3s, with its whole process tree.
+    # Pods: k3s containerd shims and their process trees.
     shims=$(pgrep -f '/var/lib/rancher/k3s/data/[^/]+/bin/containerd-shim' || true)
     tree() { for c in $(pgrep -P "$1"); do tree "$c"; done; echo "$1"; }
     for s in $shims; do kill -9 $(tree "$s") 2>/dev/null || true; done
-    # 2. Mounts and pod network namespaces.
     for m in $(grep -E '/run/k3s|/var/lib/kubelet|/var/lib/rancher/k3s|/run/netns/cni-' /proc/mounts | awk '{print $2}' | sort -r); do
       umount -f -l "$m" 2>/dev/null || true
     done
     for ns in $(ip netns list 2>/dev/null | awk '/^cni-/{print $1}'); do ip netns delete "$ns" 2>/dev/null || true; done
-    # 3. Pod veths and the CNI/flannel interfaces.
     for v in $(ip -o link show master cni0 2>/dev/null | awk -F': ' '{print $2}' | cut -d@ -f1); do ip link delete "$v" 2>/dev/null || true; done
     for i in cni0 flannel.1 flannel-v6.1 flannel-wg flannel-wg-v6 kube-ipvs0; do ip link delete "$i" 2>/dev/null || true; done
-    # 4. CNI state (IPAM reservations, cached results).
     rm -rf /var/lib/cni
-    # 5. Only k3s/CNI/flannel rules and chains; every other rule (host firewall, VPN, Docker) stays.
+    # Only k3s/CNI/flannel rules; others (HOST-FIREWALL, VPN, Docker) stay.
     for t in iptables ip6tables; do
       command -v "$t-save" >/dev/null || continue
       "$t-save" | grep -v 'KUBE-' | grep -v 'CNI-' | grep -iv 'flannel' | "$t-restore" || true

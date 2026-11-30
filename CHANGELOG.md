@@ -5,13 +5,9 @@ All notable changes to this project will be documented in this file.
 ## [1.8.5] - 2026-11-30
 
 ### Fixed
-- **k3s**: uninstall (`k3s_state: absent`) left the node's pods running and their network state
-  behind. k3s units use `KillMode=process` and the role's binary install has no
-  `k3s-killall.sh`, so the pods outlived the service stop while their containerd state was
-  deleted; the next install killed them as leaked shims without CNI teardown, leaking hostPort
-  DNAT rules (one later black-holed ingress on 80/443) and IP reservations. Uninstall now does what
-  `k3s-killall.sh` does: kill the shims, unmount, delete pod netns/veths and the CNI/flannel
-  interfaces, remove `/var/lib/cni`, and drop only the k3s/CNI/flannel iptables rules.
+- **k3s**: uninstall left pods running (`KillMode=process`, no `k3s-killall.sh` with the binary
+  install), so their CNI state leaked into the next install — a stale hostPort DNAT later
+  black-holed ingress. Uninstall now does what `k3s-killall.sh` does.
 
 ## [1.8.4] - 2026-11-30
 
