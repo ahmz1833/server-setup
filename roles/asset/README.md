@@ -65,6 +65,9 @@ Role defaults live in `defaults/main.yml`; callers override via `include_role` /
 - **Install** runs if the destination is **missing** or the installed version does **not** satisfy `asset_version` (`==` or `>=`).
 - **Binary**: version from CLI output.
 - **File / package**: version from the sidecar file above; missing file ⇒ treated as needing install.
+- **Check mode** (`--check`): the version probes still run (read-only), so an up-to-date asset reports
+  no change; a pending install/update is reported as one changed task ("Would install/update…")
+  instead of staging downloads, which check mode cannot do.
 
 ---
 
