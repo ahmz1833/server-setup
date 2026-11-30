@@ -317,7 +317,11 @@ argument_specs:
         type: list
         elements: str
         default: [0.0.0.0/0]
-        description: Source CIDRs allowed to Traefik exposed ports (only when Traefik and ServiceLB are enabled); C([]) opens nothing.
+        description:
+          - >-
+            Source CIDRs allowed to Traefik's ingress ports: the exposedPorts while ServiceLB is enabled; with ServiceLB
+            disabled, the hostPorts only when they are exactly 80/443 (other hostPorts, e.g. behind a host Nginx, stay
+            closed). C([]) opens nothing.
       k3s_firewall_allowed_etcd_cidrs:
         type: list
         elements: str

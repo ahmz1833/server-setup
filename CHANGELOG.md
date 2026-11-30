@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.2] - 2026-11-30
+
+### Fixed
+- **k3s**: with `k3s_disable_servicelb: true` and Traefik on `hostPort` 80/443 (a DaemonSet that is
+  the public entry), the host firewall never opened 80/443 — ingress rules were added only while
+  servicelb was enabled. They are now opened for hostPorts that are exactly 80/443; other
+  hostPorts (e.g. 18080/18443 proxied by a host Nginx over loopback) stay closed as before.
+
 ## [1.8.1] - 2026-11-28
 
 ### Fixed

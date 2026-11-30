@@ -286,15 +286,23 @@ k3s_firewall_rules: >-
   {%- else -%}
     {%- set _ = rules.append({'port': 8472, 'proto': 'udp', 'comment': 'k3s flannel vxlan overlay'}) -%}
   {%- endif -%}
-  {# Ingress ports (exposedPort 80 / 443) when Traefik and ServiceLB are enabled #}
-  {%- if not (k3s_disable_traefik | bool) and not (k3s_disable_servicelb | bool) -%}
+  {# Ingress ports: servicelb publishes exposedPort (80/443). Without servicelb, Traefik's hostPorts are opened only
+     when they are exactly 80/443 (Traefik is the public entry); other hostPorts (e.g. 18080/18443 behind a host
+     Nginx on loopback) stay closed. #}
+  {%- if not (k3s_disable_traefik | bool) -%}
     {%- set has_t_ports = k3s_traefik_config is defined and k3s_traefik_config is mapping and k3s_traefik_config.ports is defined -%}
     {%- set t_ports = k3s_traefik_config.ports if has_t_ports else {} -%}
     {%- set t_web = (t_ports.web if (t_ports.web is defined and t_ports.web is mapping) else {}) -%}
     {%- set t_websec = (t_ports.websecure if (t_ports.websecure is defined and t_ports.websecure is mapping) else {}) -%}
-    {%- set web_exp = t_web.exposedPort | default(80) -%}
-    {%- set websec_exp = t_websec.exposedPort | default(443) -%}
-    {%- set ing_cidrs = k3s_firewall_allowed_ingress_cidrs if k3s_firewall_allowed_ingress_cidrs is defined else ['0.0.0.0/0'] -%}
+    {%- if not (k3s_disable_servicelb | bool) -%}
+      {%- set web_exp = t_web.exposedPort | default(80) -%}
+      {%- set websec_exp = t_websec.exposedPort | default(443) -%}
+    {%- else -%}
+      {%- set web_exp = 80 if (t_web.hostPort | default(none)) | string == '80' else none -%}
+      {%- set websec_exp = 443 if (t_websec.hostPort | default(none)) | string == '443' else none -%}
+    {%- endif -%}
+    {%- set ing_cidrs = (k3s_firewall_allowed_ingress_cidrs if k3s_firewall_allowed_ingress_cidrs is defined else ['0.0.0.0/0'])
+                        if (web_exp is not none and websec_exp is not none) else [] -%}
     {%- for cidr in ing_cidrs -%}
       {%- if cidr == '0.0.0.0/0' or cidr == '::/0' -%}
         {%- set _ = rules.append({'port': web_exp | int, 'comment': 'k3s ingress web'}) -%}

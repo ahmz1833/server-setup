@@ -159,7 +159,7 @@ k3s_env:
 | `k3s_firewall_enable_nodeport` | `false` | Open NodePort service range in host firewall. |
 | `k3s_firewall_nodeport_range` | `"30000-32767"` | NodePort TCP/UDP port range to open when enabled. |
 | `k3s_firewall_allowed_api_cidrs` | `["0.0.0.0/0"]` | Whitelisted CIDRs allowed to access K3s API server port (`6443`). |
-| `k3s_firewall_allowed_ingress_cidrs` | `["0.0.0.0/0"]` | Whitelisted CIDRs allowed to access Traefik ingress ports (`80/443` or custom `18080/18443`). Set to `[]` to prevent opening public ports. |
+| `k3s_firewall_allowed_ingress_cidrs` | `["0.0.0.0/0"]` | Whitelisted CIDRs allowed to access Traefik ingress ports. Opened: the `exposedPort`s while servicelb is enabled; with servicelb disabled, Traefik's `hostPort`s only when they are exactly `80`/`443` (Traefik is the public entry) — other hostPorts (e.g. `18080`/`18443` behind a host Nginx) stay closed. Set to `[]` to prevent opening public ports. |
 | `k3s_firewall_allowed_etcd_cidrs` | `[]` | Whitelisted CIDRs for etcd client/peer ports (`2379/2380`). Defaults to all control plane node IPs. |
 | `k3s_firewall_allowed_kubelet_cidrs` | `[]` | Whitelisted CIDRs for Kubelet API port (`10250`). Defaults to all cluster node IPs. |
 
