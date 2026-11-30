@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.3] - 2026-11-30
+
+### Fixed
+- **asset** (and roles installing through it, e.g. **k3s**): `--check` failed on every host with an
+  installed binary — the read-only version probe was skipped in check mode, so the role assumed a
+  reinstall and its staging crashed (`_asset_tempdir` has no attribute `path`). The probes now run in
+  check mode; a real pending install/update is reported as a change instead of being staged.
+
 ## [1.8.2] - 2026-11-30
 
 ### Fixed
