@@ -187,24 +187,6 @@
     name: "{{ 'ssh' if ansible_facts['os_family'] == 'Debian' else 'sshd' }}"
     enabled: true
 
-# cloud-init rewrites PasswordAuthentication in sshd_config, inside our block too, whenever it
-# takes the machine for a new instance (the provider re-created or migrated it).
-- name: Check for cloud-init
-  ansible.builtin.stat:
-    path: /etc/cloud/cloud.cfg.d
-  register: core_ssh_cloud_init
-
-- name: Keep cloud-init from overriding password login
-  ansible.builtin.copy:
-    dest: /etc/cloud/cloud.cfg.d/99-server-setup-ssh.cfg
-    content: |
-      # Ansible managed
-      ssh_pwauth: {{ core_ssh_password_auth | bool | lower }}
-    owner: root
-    group: root
-    mode: '0644'
-  when: core_ssh_cloud_init.stat.exists
-
 - name: Configure global SSH parameters in dedicated block
   ansible.builtin.blockinfile:
     path: /etc/ssh/sshd_config

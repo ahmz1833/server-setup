@@ -125,6 +125,15 @@ core_logrotate_enabled: true
 core_logrotate_maxsize: 100M
 
 # -----------------------------------------------------------------------------
+# cloud-init
+# -----------------------------------------------------------------------------
+# Keep cloud-init from undoing this role (SSH, users, hostname, APT, NTP) when the provider
+# re-creates or migrates the machine. Its network configuration keeps working.
+core_manage_cloud_init: true
+# The only cloud-init modules that still run
+core_cloud_init_modules: [growpart, resizefs]
+
+# -----------------------------------------------------------------------------
 # User Management
 # -----------------------------------------------------------------------------
 core_manage_users: true

@@ -118,7 +118,7 @@ Roles: [acme](#acme) · [apps](#apps) · [asset](#asset) · [core](#core) · [k3
 - Baseline provisioning for systemd hosts (best on Debian/Ubuntu and Red Hat family).
 - Runs in order system, packages, ntp, swap, users, ssh, sysctl, ipv6, ipset, firewall (HOST-FIREWALL iptables chain), fail2ban, cron; each block has a `core_manage_*` / `core_fail2ban_enabled` toggle.
 - Reads playbook-level globals `is_iran`, `enable_ipv6`, `download_locally`, `primary_user` through derived defaults.
-- Tags: core, core-system, core-packages, core-ntp, core-swap, core-logs, core-users, core-ssh, core-sysctl, core-ipv6, core-ipset, core-firewall, core-iptables, core-fail2ban, core-cron.
+- Tags: core, core-system, core-packages, core-ntp, core-swap, core-logs, core-cloud-init, core-users, core-ssh, core-sysctl, core-ipv6, core-ipset, core-firewall, core-iptables, core-fail2ban, core-cron.
 
 | Variable | Type | Default | Description |
 |---|---|---|---|
@@ -128,6 +128,7 @@ Roles: [acme](#acme) · [apps](#apps) · [asset](#asset) · [core](#core) · [k3
 | `core_apt_update_retry_delay` | int | `5` | Seconds between `apt update` retries. |
 | `core_base_mirror_debian` | str | `"https://mirror.cdn.ir/repository/debian"` | Base Debian mirror URL referenced by the default `core_apt_mirrors` (`-security` appended for security suites). |
 | `core_base_mirror_ubuntu` | str | `"https://mirror.cdn.ir/repository/ubuntu"` | Base Ubuntu mirror URL referenced by the default `core_apt_mirrors`. |
+| `core_cloud_init_modules` | list[str] | `["growpart", "resizefs"]` | The only cloud-init modules that still run. |
 | `core_cron_auto_ipset` | bool | `true` | Auto-create update cron jobs for `core_ipsets` entries that have both `url` and `cron`. |
 | `core_cron_exclusive` | bool | `true` | Remove cron jobs carrying `core_cron_prefix` that are not in the managed list. |
 | `core_cron_jobs` | list[dict] | `[]` | Cron jobs (root crontab by default). Keys: `name`, `job` (required), `user`, `minute`, `hour`, `day`, `month`, `weekday`, `special_time`, `state`, `disabled`. |
@@ -159,6 +160,7 @@ Roles: [acme](#acme) · [apps](#apps) · [asset](#asset) · [core](#core) · [k3
 | `core_journald_config` | dict | `{"SystemMaxUse": "1G"}` | `[Journal]` settings written to `/etc/systemd/journald.conf.d/50-core.conf` (e.g. `SystemMaxUse`, `MaxRetentionSec`). `{}` removes the drop-in and leaves systemd's defaults. |
 | `core_logrotate_enabled` | bool | `true` | Install logrotate and keep `logrotate.timer` enabled and running. |
 | `core_logrotate_maxsize` | str | `"100M"` | Global `maxsize` in `/etc/logrotate.conf`: any log above it rotates on the next run, ahead of its schedule. Entries that set their own `maxsize` keep it. Empty string removes the line. |
+| `core_manage_cloud_init` | bool | `true` | Keep cloud-init from re-applying its first-boot settings (SSH, users, hostname, APT, NTP) when the provider re-creates or migrates the machine. No effect without cloud-init. |
 | `core_manage_cron` | bool | `true` | Manage prefixed cron jobs. |
 | `core_manage_firewall` | bool | `true` | Manage the HOST-FIREWALL iptables chain (jumped from INPUT position 1) plus the host-firewall-enforce daemon. |
 | `core_manage_ipset` | bool | `true` | Manage ipsets (only runs when `core_ipsets` is non-empty); restored at boot by ipset-restore.service. |
@@ -179,7 +181,7 @@ Roles: [acme](#acme) · [apps](#apps) · [asset](#asset) · [core](#core) · [k3
 | `core_ssh_ensure_pub_key_user` | raw |  | User that must have an authorized key before password auth is disabled (empty string skips the check). Default: `core_primary_user`. |
 | `core_ssh_login_grace_time` | raw | `30` | LoginGraceTime (seconds or sshd time format). |
 | `core_ssh_max_auth_tries` | int | `3` | MaxAuthTries. |
-| `core_ssh_password_auth` | bool | `false` | PasswordAuthentication, also set as cloud-init's `ssh_pwauth` where cloud-init is installed. |
+| `core_ssh_password_auth` | bool | `false` | PasswordAuthentication. |
 | `core_ssh_permit_root_login` | bool | `false` | PermitRootLogin (when false, a non-root login user must exist). |
 | `core_ssh_port` | raw |  | SSH port written to sshd_config, the firewall allow rule and the fail2ban sshd jail. Default: `ansible_facts.port` / `ansible_facts.ssh_port`, then `ssh -G <inventory_hostname>`, then 22. |
 | `core_ssh_port_forwarding` | bool | `true` | AllowTcpForwarding. |

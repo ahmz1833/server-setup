@@ -39,13 +39,14 @@ The role is built for **systemd**-based hosts. It works best on **Debian/Ubuntu*
 3. **ntp** — if `core_manage_ntp`
 4. **swap** — if `core_manage_swap`
 5. **logs** — if `core_manage_logs` (journald limits, logrotate timer and global `maxsize`)
-6. **users** — if `core_manage_users`
-7. **ssh** — if `core_manage_ssh`
-8. **sysctl** — if `core_manage_sysctl`
-9. **ipset** — if `core_manage_ipset` and `core_ipsets` non-empty
-10. **firewall** — if `core_manage_firewall`
-11. **fail2ban** — if `core_fail2ban_enabled`
-12. **cron** — if `core_manage_cron` (installs the cron package when there are jobs)
+6. **cloud-init** — if `core_manage_cloud_init` (only where cloud-init is installed)
+7. **users** — if `core_manage_users`
+8. **ssh** — if `core_manage_ssh`
+9. **sysctl** — if `core_manage_sysctl`
+10. **ipset** — if `core_manage_ipset` and `core_ipsets` non-empty
+11. **firewall** — if `core_manage_firewall`
+12. **fail2ban** — if `core_fail2ban_enabled`
+13. **cron** — if `core_manage_cron` (installs the cron package when there are jobs)
 
 | Tag | Scope |
 |-----|--------|
@@ -55,6 +56,7 @@ The role is built for **systemd**-based hosts. It works best on **Debian/Ubuntu*
 | `core-ntp` | NTP |
 | `core-swap` | Swap |
 | `core-logs` | journald limits + logrotate |
+| `core-cloud-init` | cloud-init (also runs with `core-ssh`) |
 | `core-users` | Users |
 | `core-ssh` | SSH (+ users tag overlap) |
 | `core-sysctl` | Sysctl |
@@ -83,7 +85,7 @@ These are usually set in the playbook and read via `defaults` (`| default(...)`)
 
 ### Toggles
 
-`core_manage_ntp`, `core_manage_swap`, `core_manage_logs`, `core_manage_users`, `core_manage_ssh`, `core_manage_sysctl`, `core_manage_ipset`, `core_manage_firewall`, `core_manage_cron`, `core_fail2ban_enabled` — each can be set `false` to skip that block.
+`core_manage_ntp`, `core_manage_swap`, `core_manage_logs`, `core_manage_cloud_init`, `core_manage_users`, `core_manage_ssh`, `core_manage_sysctl`, `core_manage_ipset`, `core_manage_firewall`, `core_manage_cron`, `core_fail2ban_enabled` — each can be set `false` to skip that block.
 
 ### Packages
 
@@ -107,11 +109,15 @@ core_sysctl_enable_bbr: false
 
 You can still tune congestion control in `core_sysctl_extra` for a module your kernel provides.
 
+### cloud-init
+
+When a provider re-creates or migrates a machine, cloud-init sees a new instance ID and applies its first-boot settings again: password login, users and keys, SSH host keys, hostname, APT sources, NTP. The role writes `/etc/cloud/cloud.cfg.d/99-server-setup.cfg`, which leaves only the modules in `core_cloud_init_modules` (growing the disk). This also covers the provider's user-data. Network configuration still comes from cloud-init.
+
+Provider features that work through cloud-init, such as setting a password or adding an SSH key from the panel, stop working. Set `core_manage_cloud_init: false` to keep them, and before turning a managed machine into an image for new ones.
+
 ### SSH
 
 `core_ssh_port` resolves from `ansible_facts['port']` / `ansible_facts['ssh_port']`, then `ssh -G <inventory_hostname>`, then `22`. Ensure inventory or SSH config matches reality before hardening.
-
-On hosts with cloud-init, `core_ssh_password_auth` is also written as `ssh_pwauth` to `/etc/cloud/cloud.cfg.d/99-server-setup-ssh.cfg`. Otherwise cloud-init sets `PasswordAuthentication` back to its own default when it sees a new instance ID (machine re-created or migrated). `ssh_pwauth` in the provider's user-data still wins over this file.
 
 ### Swap
 

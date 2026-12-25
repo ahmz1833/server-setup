@@ -5,10 +5,14 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
-- **core**: cloud-init could turn SSH password login back on. When it takes a machine for a new
-  instance (re-created or migrated by the provider), it rewrites `PasswordAuthentication` in
-  `sshd_config`. The role now sets `ssh_pwauth` to `core_ssh_password_auth` in
-  `/etc/cloud/cloud.cfg.d/99-server-setup-ssh.cfg`.
+- **core**: cloud-init could undo the role. When the provider re-creates or migrates a machine, it
+  applies its first-boot settings again: SSH password login came back on, and users, SSH host keys,
+  hostname, APT sources and NTP could change too. The role now leaves only its disk-growing modules
+  on. Provider features built on cloud-init (password or key from the panel) stop working; opt out
+  with `core_manage_cloud_init: false`.
+
+### Added
+- **core**: `core_manage_cloud_init`, `core_cloud_init_modules` and the tag `core-cloud-init`.
 
 ## [1.8.5] - 2026-11-30
 

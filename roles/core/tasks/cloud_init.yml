@@ -1,0 +1,22 @@
+---
+# When the provider re-creates or migrates a machine, cloud-init takes it for a new instance and
+# applies its first-boot settings again: password login, users, SSH host keys, hostname, APT
+# sources, NTP. Emptying the module lists stops all of them, also those set in the provider's
+# user-data. Network configuration is not a module and keeps working.
+- name: Check for cloud-init
+  ansible.builtin.stat:
+    path: /etc/cloud/cloud.cfg.d
+  register: core_cloud_init_dir
+
+- name: Keep cloud-init from re-applying its first-boot settings
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud.cfg.d/99-server-setup.cfg
+    content: |
+      # Ansible managed
+      cloud_init_modules: {{ core_cloud_init_modules | to_json }}
+      cloud_config_modules: []
+      cloud_final_modules: []
+    owner: root
+    group: root
+    mode: '0644'
+  when: core_cloud_init_dir.stat.exists
