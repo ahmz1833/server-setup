@@ -22,6 +22,11 @@
   when: core_manage_logs
   tags: [core, core-logs, core-system]
 
+- name: Core Setup - cloud-init
+  ansible.builtin.import_tasks: cloud_init.yml
+  when: core_manage_cloud_init
+  tags: [core, core-cloud-init, core-system, core-ssh]
+
 - name: Core Setup - User Management
   ansible.builtin.import_tasks: users.yml
   when: core_manage_users

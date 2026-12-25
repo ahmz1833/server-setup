@@ -243,6 +243,8 @@ privilege, and notice when something goes wrong.**
 - SSH: keys only (`core_ssh_password_auth: false`), no root login, `core_ssh_allow_users`
   set, `core_ssh_max_auth_tries` low, `fail2ban` on. Moving the port reduces noise, it is
   not a control.
+- cloud-init can undo hardening when a provider re-creates or migrates a machine; keep
+  `core_manage_cloud_init: true` (default).
 - Least privilege: separate admin users (humans) from automation/deploy users; deploy users
   get only what CI needs (ideally not full sudo). `sudoer_no_pass` only for automation keys.
 - Remove access promptly: offboarding = remove the key from `core_users` and apply
