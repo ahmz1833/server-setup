@@ -111,6 +111,8 @@ You can still tune congestion control in `core_sysctl_extra` for a module your k
 
 `core_ssh_port` resolves from `ansible_facts['port']` / `ansible_facts['ssh_port']`, then `ssh -G <inventory_hostname>`, then `22`. Ensure inventory or SSH config matches reality before hardening.
 
+On hosts with cloud-init, `core_ssh_password_auth` is also written as `ssh_pwauth` to `/etc/cloud/cloud.cfg.d/99-server-setup-ssh.cfg`. Otherwise cloud-init sets `PasswordAuthentication` back to its own default when it sees a new instance ID (machine re-created or migrated). `ssh_pwauth` in the provider's user-data still wins over this file.
+
 ### Swap
 
 With `core_swap_enabled: false`, the disable path runs **`swapoff -a`** (all swap), not only the managed file — intentional for “no swap” servers; be careful if you use multiple swap devices.

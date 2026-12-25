@@ -258,7 +258,7 @@ argument_specs:
       core_ssh_password_auth:
         type: bool
         default: false
-        description: PasswordAuthentication.
+        description: PasswordAuthentication, also set as cloud-init's C(ssh_pwauth) where cloud-init is installed.
       core_ssh_permit_root_login:
         type: bool
         default: false

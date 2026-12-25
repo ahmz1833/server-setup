@@ -179,7 +179,7 @@ Roles: [acme](#acme) · [apps](#apps) · [asset](#asset) · [core](#core) · [k3
 | `core_ssh_ensure_pub_key_user` | raw |  | User that must have an authorized key before password auth is disabled (empty string skips the check). Default: `core_primary_user`. |
 | `core_ssh_login_grace_time` | raw | `30` | LoginGraceTime (seconds or sshd time format). |
 | `core_ssh_max_auth_tries` | int | `3` | MaxAuthTries. |
-| `core_ssh_password_auth` | bool | `false` | PasswordAuthentication. |
+| `core_ssh_password_auth` | bool | `false` | PasswordAuthentication, also set as cloud-init's `ssh_pwauth` where cloud-init is installed. |
 | `core_ssh_permit_root_login` | bool | `false` | PermitRootLogin (when false, a non-root login user must exist). |
 | `core_ssh_port` | raw |  | SSH port written to sshd_config, the firewall allow rule and the fail2ban sshd jail. Default: `ansible_facts.port` / `ansible_facts.ssh_port`, then `ssh -G <inventory_hostname>`, then 22. |
 | `core_ssh_port_forwarding` | bool | `true` | AllowTcpForwarding. |
