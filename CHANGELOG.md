@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.9.0] - 2026-12-25
 
 ### Fixed
 - **core**: cloud-init could undo the role. When the provider re-creates or migrates a machine, it
