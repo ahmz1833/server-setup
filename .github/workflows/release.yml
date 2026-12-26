@@ -90,6 +90,7 @@ jobs:
           images: ghcr.io/${{ github.repository_owner }}/server-setup
           tags: |
             type=ref,event=tag
+            type=semver,pattern={{version}}
             type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
 
       - name: Build and push Docker image

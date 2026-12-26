@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **image**: releases are also tagged without the `v` (`server-setup:1.9.1`), as the docs say. Images
+  up to 1.9.0 only have the `v` tag (`server-setup:v1.9.0`).
+
 ## [1.9.0] - 2026-12-25
 
 ### Fixed

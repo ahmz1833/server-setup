@@ -91,7 +91,7 @@ make check LIMIT=web-1
 
 The image contains ansible-core, the collection (matching the image tag) and its
 dependencies, `make`, `git` and `openssh-client`. Your `~/.ssh` is mounted read-only.
-Pin a version with `IMAGE=ghcr.io/ahmz1833/server-setup:1.5.0`.
+Pin a version with `IMAGE=ghcr.io/ahmz1833/server-setup:v1.9.0`.
 
 ## Without a project at all
 
