@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.9.1] - 2026-12-26
 
 ### Fixed
 - **image**: releases are also tagged without the `v` (`server-setup:1.9.1`), as the docs say. Images
