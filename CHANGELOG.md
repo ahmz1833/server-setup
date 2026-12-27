@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **docs, skills**: more failure patterns in the debugging guide: a NIC unplugged by the provider,
+  filtering of one address, unreliable proxy links, WireGuard/Warp without a handshake, CPU steal.
+  Also why check mode can show installed tools as missing, and how to run extra tests without
+  getting a live container OOM-killed.
+
 ## [1.9.1] - 2026-12-26
 
 ### Fixed
