@@ -125,6 +125,7 @@ restart their pods.
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
+| `k3s_registries` | `null` | Complete containerd registry configuration for workload pulls on each server or agent. |
 | `k3s_dockerhub_mirror` | `"hub.hamdocker.ir"` | Docker Hub mirror hostname used when `k3s_internet_restricted` is enabled. |
 | `k3s_system_default_registry` | `""` | Registry used for system chart images and sandbox pause image. Defaults to `k3s_dockerhub_mirror` when restricted. Applied via k3s-native `system-default-registry` key on servers. |
 | `k3s_pause_image` | `""` | Sandbox pause image ref. Defaults to `<k3s_system_default_registry>/rancher/mirrored-pause:3.6`. Applied via `pause-image` key on all nodes. |
@@ -134,6 +135,25 @@ restart their pods.
 system-default-registry: "hub.hamdocker.ir"
 pause-image: "hub.hamdocker.ir/rancher/mirrored-pause:3.6"
 ```
+
+### Workload image mirrors
+
+To mirror Docker Hub pulls, including images selected by operators, set this on the
+servers and agents that pull those images. It works independently of the system image settings.
+
+```yaml
+k3s_registries:
+  mirrors:
+    docker.io:
+      endpoint:
+        - https://mirror.example.com
+```
+
+A mapping replaces the entire [K3s registry file](https://docs.k3s.io/installation/private-registry)
+at `/etc/rancher/k3s/registries.yaml` (root, mode `0600`). Include any existing settings you need.
+Use `{}` to clear the contents. The default `null` leaves even an existing file untouched.
+Keep credentials in Ansible Vault. The task suppresses output and diffs.
+Changes notify the usual service restart handler. Roll out one server at a time to preserve etcd quorum.
 
 ### Image Pull Proxy (set / unset)
 

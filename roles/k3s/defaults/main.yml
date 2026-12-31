@@ -121,11 +121,10 @@ k3s_system_reserved: ""            # e.g. "cpu=500m,memory=512Mi"
 k3s_sysctl:
   kernel.apparmor_restrict_unprivileged_unconfined: 0
 
-# Offline / Mirror Registry Settings
-# When k3s_internet_restricted is enabled, all k3s system chart images
-# (Traefik, CoreDNS, metrics-server, local-storage, servicelb, helm controller, ...) and the sandbox pause image are pulled from the mirror.
-# This is applied through k3s-native config keys (system-default-registry on servers, pause-image on every node).
-# which rewrite the image references in the deployed Helm chart values and pod manifests - containerd behavior is not changed.
+# Full registries.yaml for containerd. Null leaves the file alone, {} clears its settings.
+k3s_registries: null
+
+# Restricted networks can also use an explicit registry in the system chart and pause image names.
 k3s_dockerhub_mirror: hub.hamdocker.ir
 k3s_system_default_registry: "{{ k3s_dockerhub_mirror if k3s_internet_restricted | bool else '' }}"
 k3s_pause_image: "{{ (k3s_system_default_registry + '/rancher/mirrored-pause:3.6') if k3s_system_default_registry | length > 0 else '' }}"

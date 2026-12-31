@@ -6,4 +6,9 @@
     - role: ahmz1833.server_setup.core
     - role: ahmz1833.server_setup.k3s
       vars:
+        # Optional group variable for nodes that use a Docker Hub mirror.
+        # k3s_registries:
+        #   mirrors:
+        #     docker.io:
+        #       endpoint: [https://mirror.example.com]
         k3s_state: present

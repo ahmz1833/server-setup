@@ -7,6 +7,19 @@
     owner: root
     group: root
 
+# K3s reads the containerd registry configuration at startup, including on agents.
+- name: Configure K3s registries
+  ansible.builtin.copy:
+    dest: /etc/rancher/k3s/registries.yaml
+    content: "{{ k3s_registries | to_nice_yaml(indent=2) }}"
+    owner: root
+    group: root
+    mode: '0600'
+  when: k3s_registries is not none
+  no_log: true
+  diff: false
+  notify: Restart k3s
+
 # Only keys this kernel provides: older kernels lack e.g. the AppArmor restriction knob.
 - name: Check which k3s_sysctl keys the kernel provides
   ansible.builtin.stat:
