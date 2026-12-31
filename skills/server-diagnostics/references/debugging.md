@@ -32,7 +32,7 @@ but write down the cause or open question.
 | Why did a task do X? | rerun the play with `-vvv` on `LIMIT=<host> TAGS=<tag>`; read the role's task file |
 | Start mid-play | `EXTRA="--start-at-task 'Task name'"` or `--step` |
 | Connection problems | `make ping LIMIT=web-1 EXTRA=-vvvv`; check `ssh -G <alias>` |
-| Check-mode differs from real run | some tasks depend on earlier changes; look for `when: not ansible_check_mode` and registered results |
+| Check-mode differs from real run | some tasks depend on earlier changes; look for `when: not ansible_check_mode` and registered results. `command` tasks are skipped, so a tool can look missing and be "reinstalled" in the diff |
 
 Variable precedence surprises are the #1 cause of "my change does nothing": extra-vars
 (`-e`) > task/include vars > play vars > host_vars > group_vars (child > parent > all) >
@@ -64,6 +64,9 @@ make shell H=web-1                                # interactive SSH session for 
 | Mail | `docker logs mailserver`, `setup email list` inside the container, `dig MX/TXT <domain>` |
 | Certificates on disk | `openssl x509 -in /etc/ssl/certs/<cn>/fullchain.pem -noout -dates -ext subjectAltName` |
 
+Run extra tests on the host, not with `kubectl exec` or `docker exec` in a live container: they share
+its memory limit and can get it OOM-killed. Cap them, e.g. `systemd-run --pipe --wait -p MemoryMax=1G …`.
+
 Commands that **change state** (`systemctl restart`, `iptables -A`, `kubectl delete`,
 `docker rm`, editing files) are not diagnostics. Do them only as a deliberate kind-2
 operation or break-glass, and record them.
@@ -81,6 +84,11 @@ operation or break-glass, and record them.
 | Firewall rules vanish after Docker/k3s restart | something flushed INPUT; the collection's `host-firewall-enforce` service re-inserts `HOST-FIREWALL` — check it is running |
 | Ansible "changed" every run | non-idempotent task (shell without `changed_when`, templated timestamps) |
 | Var change has no effect | precedence override, wrong group, typo in var name (argument_specs warn only for known options) |
+| Host unreachable for minutes or hours, yet it kept running | the provider unplugged the virtual NIC (`eth0: Lost carrier` in the log, nothing from inside): traffic quota or unpaid balance first, then a host fault. Several hosts vanishing within seconds of each other: same account |
+| One address unreachable from one country, its neighbours fine | filtering of that address. Capture on both ends: new connections never arrive, while replies to connections it opened may still pass. Hosts that ignore ping prove nothing with `ping` or `mtr` |
+| Proxy or CDN links that work only sometimes | run the same links with one feature off at a time (ECH, ALPN, fingerprint), many fresh connections each, mixed at random. From filtered networks, ECH is a prime suspect |
+| WireGuard or Warp never completes a handshake | `tcpdump` the endpoint: ICMP `port unreachable` means that address refuses the port. Silence proves nothing; test each candidate endpoint with a real tunnel |
+| Everything on a small VPS is slow | CPU steal (`st` in `top`): the provider oversubscribes or throttles; tuning won't help |
 | k8s pods reachable only from their own node, ingress dead, webhooks time out | `net.ipv4.ip_forward=0`: core writes it unless `core_sysctl_ip_forward: true` (the k3s role now asserts it), and a sysctl reload or reboot applies it over k3s's runtime value. Check `sysctl net.ipv4.ip_forward` |
 | k8s pods hang, probes time out, `kubectl exec` hangs (Ubuntu 26.04 nodes) | AppArmor denies signals inside containers: `dmesg` shows `apparmor="DENIED" operation="signal" profile="cri-containerd.apparmor.d"`. `kernel.apparmor_restrict_unprivileged_unconfined` must be `0` (k3s role `k3s_sysctl` default); restart the affected pods |
 
