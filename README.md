@@ -276,6 +276,8 @@ Connect as **`sandbox@host`** (or your `sandbox_shared_user`) on **`sandbox_ssh_
 
 ### K3s
 
+Use [`k3s_registries`](roles/k3s/README.md#workload-image-mirrors) for containerd workload mirrors on servers and agents.
+
 ```yaml
 - hosts: k3s_servers:k3s_agents
   become: true

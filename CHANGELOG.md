@@ -9,6 +9,8 @@ All notable changes to this project will be documented in this file.
   filtering of one address, unreliable proxy links, WireGuard/Warp without a handshake, CPU steal.
   Also why check mode can show installed tools as missing, and how to run extra tests without
   getting a live container OOM-killed.
+- **k3s**: `k3s_registries` manages workload image mirrors and registry settings on servers and agents.
+  The default leaves existing registry files alone.
 
 ## [1.9.1] - 2026-12-26
 

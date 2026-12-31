@@ -237,6 +237,12 @@ argument_specs:
       # -----------------------------------------------------------------------
       # Mirror registry
       # -----------------------------------------------------------------------
+      k3s_registries:
+        type: dict
+        description:
+          - Full K3s C(registries.yaml) for workload image pulls on servers and agents.
+          - Default is null (unmanaged). An empty mapping clears the settings.
+          - Changes restart the local K3s service. Keep registry credentials in a vault.
       k3s_dockerhub_mirror:
         type: str
         default: hub.hamdocker.ir
