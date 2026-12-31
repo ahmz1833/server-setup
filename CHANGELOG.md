@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.10.0] - 2026-12-31
 
 ### Added
 - **docs, skills**: more failure patterns in the debugging guide: a NIC unplugged by the provider,
