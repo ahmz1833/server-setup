@@ -147,3 +147,10 @@ Offline checks use synthetic addresses and disposable keys. Run
 and `scripts/test-mesh-ring.sh`. The ring needs the pinned core and CLI, wg,
 iproute2 and ping on PATH. Each peer must carry full-sized inner WireGuard
 traffic when its alternate is absent.
+
+Run `MESH_STALL=1 scripts/test-mesh-ring.sh` to connect every pair, suppress
+one direct echo stream while keeping its WSS connection open and check that
+the monitor withdraws the edge. The test requires bidirectional inner
+WireGuard delivery through a relay and again after automatic readmission.
+It simulates probe loss. It cannot establish that all application failures
+will be observable by ICMP.

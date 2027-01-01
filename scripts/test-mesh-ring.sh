@@ -33,7 +33,9 @@ import sys
 sys.path.insert(0, sys.argv[1])
 from mesh import mesh_peer, mesh_plan, mesh_runtime
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
-import json, shutil
+import json
+import os
+import shutil
 
 members = {f"lab{i}": dict(group="peers", address=f"192.0.2.{i}", ipv4=f"198.51.100.{i}")
            for i in range(1, 5)}
@@ -45,12 +47,14 @@ network = dict(
     overrides=[dict(dialer="lab1", listener="lab4", profile="secure")],
     suspended_pairs=[["lab1", "lab3"], ["lab2", "lab4"]],
 )
+if os.environ.get("MESH_STALL"):
+    network["suspended_pairs"] = []
 private = {n: subprocess.check_output(["wg", "genkey"], text=True) for n in members}
 pins = {n: subprocess.check_output(["wg", "pubkey"], input=k, text=True).strip() for n, k in private.items()}
 secret = secrets.token_hex(32)
 role = Path(sys.argv[1]).parents[1] / "roles/mesh"
 env = Environment(loader=FileSystemLoader(role / "templates"), undefined=StrictUndefined, trim_blocks=True)
-health = dict(interval=1, failures=3, successes=3, cooldown=15, max_cooldown=30, packet_size=1420)
+health = dict(interval=1, failures=3, successes=3, cooldown=30, max_cooldown=60, packet_size=1420)
 for name, node in mesh_plan(network).items():
     root = Path.cwd() / name
     root.mkdir()
@@ -62,7 +66,7 @@ for name, node in mesh_plan(network).items():
     for template in ("guard.nft", "firewall.sh"):
         (root / template).write_text(env.get_template(template + ".j2").render(
             mesh_release_dir=str(root), mesh_rpc_port=15888, mesh_policy=policy) + "\n")
-    if not all(len(node[field]) == 1 for field in ("listeners", "peers", "firewall")):
+    if network["suspended_pairs"] and not all(len(node[field]) == 1 for field in ("listeners", "peers", "firewall")):
         sys.exit("Each peer must have one listener, one dialer and one ingress grant")
     Path(name + ".toml").write_text(mesh_peer(network, name, pins, private[name].strip(), secret))
 PY
@@ -89,7 +93,7 @@ for i in 1 2 3 4; do
     wg pubkey < "wg$i" > "wg$i.pub"
 done
 
-ip link set port2 down
+if [[ -z ${MESH_STALL:-} ]]; then ip link set port2 down; fi
 for i in 1 2 3 4; do
     run "$i" bash "lab$i/firewall.sh" up
     run "$i" /usr/bin/python3 -B "$1/roles/mesh/files/mesh-health.py" --check "lab$i/health.json"
@@ -111,6 +115,48 @@ next_hop() {
 probe() {
     run "$1" ping -I labwg -nq -c6 -i .15 -M do -s 1392 -W1 "203.0.113.$2" | grep -q ' 0% packet loss'
 }
+
+if [[ -n ${MESH_STALL:-} ]]; then
+    # Drop only one synthetic echo stream. Preserve WSS keepalives and payload service.
+    ready=false
+    for attempt in {1..40}; do
+        if [[ $(next_hop 1 3) == DIRECT && $(next_hop 3 1) == DIRECT ]] && probe 1 3 && probe 3 1; then ready=true; break; fi
+        sleep .5
+    done
+    "$ready" || { echo "No initial bidirectional delivery"; exit 1; }
+    sleep 4
+    run 1 nft add table inet synthetic
+    run 1 nft 'add chain inet synthetic cut { type filter hook output priority -50; policy accept; }'
+    run 1 nft 'add rule inet synthetic cut ip daddr 198.51.100.3 icmp type echo-request counter drop'
+    for attempt in {1..30}; do
+        if run 1 nft list set inet mesh_guard quarantine | grep -q '192.0.2.3'; then break; fi
+        sleep .5
+    done
+    run 1 nft delete table inet synthetic
+    if ! run 1 nft list set inet mesh_guard quarantine | grep -q '192.0.2.3'; then
+        echo "No automatic quarantine"
+        run 1 easytier-cli --no-trunc route
+        head -4 lab1/health.log
+        exit 1
+    fi
+    echo "Direct edge withdrawn by monitor"
+    ready=false
+    for attempt in {1..35}; do
+        if [[ $(next_hop 1 3) =~ ^lab[24]$ ]] && probe 1 3 && probe 3 1; then ready=true; break; fi
+        sleep .25
+    done
+    "$ready" || { echo "No relayed bidirectional delivery"; exit 1; }
+    echo "WireGuard relayed through $(next_hop 1 3)"
+    for attempt in {1..70}; do
+        if [[ $(next_hop 1 3) == DIRECT && $(next_hop 3 1) == DIRECT ]] && probe 1 3 && probe 3 1; then
+            echo "Direct WireGuard delivery recovered without reconfiguration"
+            exit 0
+        fi
+        sleep .5
+    done
+    echo "Direct edge did not return"
+    exit 1
+fi
 
 # Isolate one alternative without restarting any peer. Confirm transit and payload both ways.
 for down in 2 4 1 3; do
