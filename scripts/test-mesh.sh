@@ -67,8 +67,16 @@ test "$(stat -c %u:%a "$zip")" = 0:644
 run_role "idempotence"
 grep -q '^fixture .*changed=0 ' result.log
 
+marker=$release/.easytier-release_ansible_version
+chmod 0755 "$marker"
+reject 'executable marker'
+chmod 0644 "$marker"
 echo altered >> "$zip"
 reject 'modified archive'
+mv "$marker" marker
+reject 'modified archive with no marker'
+! cmp -s "$zip" source.zip
+mv marker "$marker"
 cp source.zip "$zip"
 mv "$core" original
 printf '%s\n' '#!/bin/sh' 'touch "$HOME/executed"' > "$core"
@@ -81,5 +89,8 @@ test -L "$core"
 mv -f original "$core"
 chmod 1777 private
 reject 'writable release parent even with a sticky bit'
+args+=(-e "mesh_release_root=$HOME-uncreated")
+reject 'absent directory directly under the shared temporary directory'
+test ! -e "$HOME-uncreated"
 echo 'Mesh installer checks passed'
 LAB

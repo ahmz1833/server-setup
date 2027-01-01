@@ -12,7 +12,7 @@
       - /usr/bin/python3
       - -c
       - |
-        import platform, stat, sys, zipfile
+        import hashlib, platform, stat, sys, zipfile
         from pathlib import Path
         if platform.system() != "Linux" or platform.machine() != "x86_64":
             sys.exit("Expected Linux x86_64")
@@ -20,6 +20,8 @@
         for path in (*reversed(target.parents), target):
             if path.is_symlink():
                 sys.exit("Refusing symbolic link in release path")
+            if path.parent == Path("/tmp") and not path.is_dir():
+                sys.exit("Pre-create a private directory under /tmp")
             if path.exists():
                 st = path.stat()
                 if not stat.S_ISDIR(st.st_mode) or (st.st_mode & 0o022 and path != Path("/tmp")):
@@ -30,15 +32,26 @@
                     sys.exit("Expected a root-owned release directory")
         if target.exists() and stat.S_IMODE(target.stat().st_mode) != 0o700:
             sys.exit("Expected a private release directory")
-        for name in ("release.zip", ".easytier-release_ansible_version", "easytier-core"):
+        modes = {"release.zip": 0o644, ".easytier-release_ansible_version": 0o644, "easytier-core": 0o700}
+        for name, mode in modes.items():
             path = target / name
             if path.is_symlink() or (path.exists() and not path.is_file()):
                 sys.exit("Invalid release file")
             if path.exists():
                 st = path.stat()
-                if st.st_uid != 0 or st.st_mode & 0o022 or st.st_nlink != 1:
+                if st.st_uid != 0 or stat.S_IMODE(st.st_mode) != mode or st.st_nlink != 1:
                     sys.exit("Untrusted release file")
+        # A missing asset marker must never turn a corrupt file into a clean download.
+        archive = target / "release.zip"
+        if archive.exists():
+            digest = hashlib.sha256()
+            with archive.open("rb") as source:
+                for block in iter(lambda: source.read(1048576), b""):
+                    digest.update(block)
+            if digest.hexdigest() != sys.argv[2]:
+                sys.exit("Unexpected existing EasyTier archive")
       - "{{ mesh_release_dir }}"
+      - "{{ mesh_releases[mesh_version].archive }}"
   changed_when: false
   check_mode: false
 
