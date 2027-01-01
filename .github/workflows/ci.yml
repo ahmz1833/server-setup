@@ -91,6 +91,9 @@ jobs:
               ansible-doc -t role "ahmz1833.server_setup.$(basename "$role")" > /dev/null
           done
 
+      - name: Preview named GOST instances
+        run: ANSIBLE_COLLECTIONS_PATH="${RUNNER_TEMP}/collection-install:$HOME/.ansible/collections" scripts/test-gost-instances.sh
+
       - name: Example projects (vault, syntax, argument specs, lint)
         run: scripts/test-examples.sh
 

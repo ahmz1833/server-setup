@@ -361,6 +361,9 @@ node_gost_version: "3.3.0"
 #           type: tcp
 node_gost_config: {}
 
+# Additional independent gost@NAME services. Use state: absent to retire one.
+node_gost_instances: {}
+
 # systemd unit: fd limit, extra env (e.g. { GOGC: "200" })
 node_gost_limit_nofile: 65535
 node_gost_environment: {}

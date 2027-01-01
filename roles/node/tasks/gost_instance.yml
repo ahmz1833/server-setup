@@ -1,0 +1,69 @@
+---
+- name: Configure named GOST service
+  when: _instance.state | default('present') == 'present'
+  block:
+    - name: Require an installed GOST binary
+      ansible.builtin.assert:
+        that:
+          - _node_gost_binary.stat.executable | default(false) or (ansible_check_mode and node_gost_bin_path is defined)
+        fail_msg: Install GOST with the node-gost tag before using node-gost-instances.
+        quiet: true
+
+    - name: Write private GOST instance configuration
+      ansible.builtin.copy:
+        content: "{{ _instance.config | to_nice_yaml(indent=2) }}"
+        dest: "{{ _config_path }}"
+        mode: '0600'
+        owner: root
+        group: root
+      no_log: true
+      diff: false
+      register: _node_gost_instance_config
+
+    - name: Install GOST instance unit
+      ansible.builtin.template:
+        src: gost-instance.service.j2
+        dest: "/etc/systemd/system/{{ _unit }}"
+        owner: root
+        group: root
+        mode: '0644'
+      register: _node_gost_instance_unit
+
+    # In check mode a new unit does not exist in systemd yet.
+    - name: Reconcile GOST instance state
+      ansible.builtin.systemd_service:
+        name: "{{ _unit }}"
+        enabled: "{{ _instance.enabled | default(true) }}"
+        state: >-
+          {{ 'stopped' if not (_instance.enabled | default(true)) else
+             'restarted' if _node_gost_instance_unit.changed or _node_gost_instance_config.changed else 'started' }}
+        daemon_reload: "{{ _node_gost_instance_unit.changed }}"
+      when: not (ansible_check_mode and _node_gost_instance_unit.changed)
+
+- name: Retire named GOST service
+  when: _instance.state | default('present') == 'absent'
+  block:
+    - name: Find GOST instance unit
+      ansible.builtin.stat:
+        path: "/etc/systemd/system/{{ _unit }}"
+      register: _node_gost_old_unit
+
+    - name: Stop and disable GOST instance before removal
+      ansible.builtin.systemd_service:
+        name: "{{ _unit }}"
+        state: stopped
+        enabled: false
+      when: _node_gost_old_unit.stat.exists
+
+    - name: Remove GOST instance unit
+      ansible.builtin.file:
+        path: "/etc/systemd/system/{{ _unit }}"
+        state: absent
+      notify: systemd daemon-reload
+
+    - name: Remove GOST instance configuration
+      ansible.builtin.file:
+        path: "{{ _config_path }}"
+        state: absent
+      no_log: true
+      diff: false

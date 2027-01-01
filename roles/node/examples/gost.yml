@@ -541,6 +541,30 @@ example_reverse_tunnel_client:
                     caFile: /etc/gost/tls/ca.pem
 
 # =============================================================================
+# Example 21: Independent services with separate lifecycle
+# =============================================================================
+example_instances:
+  node_gost_install: true
+  node_gost_instances:
+    local-http:
+      config:
+        services:
+          - name: local-http
+            addr: "127.0.0.1:8080"
+            handler: {type: http}
+            listener: {type: tcp}
+    spare:
+      enabled: false
+      config:
+        services:
+          - name: spare
+            addr: "127.0.0.1:1080"
+            handler: {type: socks5}
+            listener: {type: tcp}
+    retired:
+      state: absent
+
+# =============================================================================
 # SERVICE TYPES REFERENCE
 # =============================================================================
 #

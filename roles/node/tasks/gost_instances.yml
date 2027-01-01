@@ -1,0 +1,51 @@
+---
+- name: Validate GOST instance names and settings
+  ansible.builtin.assert:
+    that:
+      - item is string and item is match('^[A-Za-z0-9][A-Za-z0-9_-]{0,62}\Z')
+      - _instance is mapping
+      - _instance.keys() | difference(['config', 'enabled', 'state']) | length == 0
+      - _instance.state | default('present') in ['present', 'absent']
+      - _instance.enabled | default(true) is boolean
+      - _instance.state | default('present') == 'absent' or (_instance.config is defined and _instance.config is mapping and _instance.config | length > 0)
+    quiet: true
+  vars:
+    _instance: "{{ node_gost_instances[item] }}"
+  loop: "{{ node_gost_instances.keys() | list }}"
+
+- name: Locate GOST for an instance-only run
+  ansible.builtin.command: which gost
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  register: _node_gost_which
+  when: node_gost_bin_path is not defined
+
+- name: Read GOST binary checksum to detect upgrades
+  ansible.builtin.stat:
+    path: "{{ node_gost_bin_path | default(_node_gost_which.stdout) }}"
+    checksum_algorithm: sha256
+    follow: true
+  register: _node_gost_binary
+  when: node_gost_bin_path | default(_node_gost_which.stdout) | length > 0
+
+- name: Create private GOST instance directory
+  ansible.builtin.file:
+    path: /etc/gost/instances
+    state: directory
+    mode: '0700'
+    owner: root
+    group: root
+
+- name: Reconcile each GOST instance separately
+  ansible.builtin.include_tasks:
+    file: gost_instance.yml
+    apply:
+      tags: [node, node-gost, node-gost-instances]
+  loop: "{{ node_gost_instances.keys() | list }}"
+  loop_control:
+    loop_var: node_gost_instance_name
+  vars:
+    _instance: "{{ node_gost_instances[node_gost_instance_name] }}"
+    _unit: "gost@{{ node_gost_instance_name }}.service"
+    _config_path: "/etc/gost/instances/{{ node_gost_instance_name }}.yml"

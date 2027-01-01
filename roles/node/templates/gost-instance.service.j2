@@ -1,0 +1,16 @@
+[Unit]
+Description=GOST instance {{ node_gost_instance_name }}
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Restart on binary replacement even when the path stays the same.
+# SHA256={{ _node_gost_binary.stat.checksum | default('pending') }}
+ExecStart={{ node_gost_bin_path | default(_node_gost_which.stdout) }} -C {{ _config_path }}
+Restart=on-failure
+RestartSec=5
+LimitNOFILE={{ node_gost_limit_nofile }}
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

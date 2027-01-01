@@ -411,7 +411,7 @@ Options: `core_enable_ipv6`, `core_firewall_allow_ping`, `core_firewall_block_sc
 - Each block has an install toggle (`*_install`, or `node_docker_enabled`) and, where relevant, a service toggle (`*_enabled`).
 - Reads playbook-level globals `primary_user`, `download_locally`, `is_iran`, `enable_ipv6` through derived defaults.
 - Architecture tokens for downloads come from `node_arch_*` / `node_docker_*_arch` maps keyed by `ansible_facts.architecture`.
-- Tags: node, node-singbox, node-tools, node-bootstrap, node-gost, node-xui, node-docker, node-exporter, node-gitlab-runner.
+- Tags: node, node-singbox, node-tools, node-bootstrap, node-gost, node-gost-instances, node-xui, node-docker, node-exporter, node-gitlab-runner.
 
 | Variable | Type | Default | Description |
 |---|---|---|---|
@@ -487,6 +487,7 @@ Options: `core_enable_ipv6`, `core_firewall_allow_ping`, `core_firewall_block_sc
 | `node_gost_environment` | dict | `{}` | Extra environment variables for the gost unit (e.g. `GOGC`). |
 | `node_gost_ingress_allow` | list[dict] | `[]` | Kernel ingress rules for gost ports (GOST-INGRESS chain). Keys: `port`, `src` (allowlist, others dropped), `connlimit` (per-source), `rate` (e.g. `20/sec`), `burst`. |
 | `node_gost_install` | bool | `true` | Install GOST and its systemd unit. |
+| `node_gost_instances` | dict | `{}` | Additional independent gost@NAME services keyed by instance name. Omitted names are left alone. Each entry requires a nonempty `config` mapping and accepts `enabled` (default true). Use `state=absent` to stop, disable and remove a named unit and its configuration. |
 | `node_gost_limit_nofile` | raw | `65535` | LimitNOFILE of the gost unit. |
 | `node_gost_tls_common_name` | raw |  | Common name of the self-signed certificate. Default: `inventory_hostname`. |
 | `node_gost_tls_dir` | str | `"/etc/gost/tls"` | Directory for key.pem, cert.pem and ca.pem. |

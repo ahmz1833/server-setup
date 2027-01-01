@@ -153,7 +153,7 @@ GitHub Actions now automates this flow:
 | Role | Purpose |
 |------|---------|
 | **`ahmz1833.server_setup.core`** | Timezone, APT mirrors, packages, users, SSH hardening, iptables/nftables-style firewall, sysctl, fail2ban. |
-| **`ahmz1833.server_setup.node`** | Sing-box, GOST, X-UI, Docker (static engine + plugins), shell tools, `node_exporter`; uses **`asset`** for downloads. |
+| **`ahmz1833.server_setup.node`** | Sing-box, GOST (including independent named instances), X-UI, Docker (static engine + plugins), shell tools, `node_exporter`; uses **`asset`** for downloads. |
 | **`ahmz1833.server_setup.nginx`** | Debian Nginx, ModSecurity CRS, vhosts from `nginx_sites`, exporter/Promtail optional; depends on **`asset`**. |
 | **`ahmz1833.server_setup.acme`** | Let's Encrypt via DNS-01 (manual or Cloudflare API) / HTTP-01; controller-side keys. |
 | **`ahmz1833.server_setup.apps`** | Declarative `docker_container` stacks: deps, health wait, preserve mode, optional prune. |

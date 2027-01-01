@@ -13,6 +13,11 @@
   tags: [node, node-gost]
   when: node_gost_install
 
+- name: Node Services - Named GOST instances
+  ansible.builtin.import_tasks: gost_instances.yml
+  tags: [node, node-gost, node-gost-instances]
+  when: node_gost_install and node_gost_instances | length > 0
+
 - name: Node Services - X-UI Installation and Configuration
   ansible.builtin.import_tasks: xui.yml
   tags: [node, node-xui]

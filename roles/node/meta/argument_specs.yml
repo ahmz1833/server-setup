@@ -7,7 +7,7 @@ argument_specs:
       - Each block has an install toggle (C(*_install), or C(node_docker_enabled)) and, where relevant, a service toggle (C(*_enabled)).
       - Reads playbook-level globals C(primary_user), C(download_locally), C(is_iran), C(enable_ipv6) through derived defaults.
       - Architecture tokens for downloads come from C(node_arch_*) / C(node_docker_*_arch) maps keyed by C(ansible_facts.architecture).
-      - "Tags: node, node-singbox, node-tools, node-bootstrap, node-gost, node-xui, node-docker, node-exporter, node-gitlab-runner."
+      - "Tags: node, node-singbox, node-tools, node-bootstrap, node-gost, node-gost-instances, node-xui, node-docker, node-exporter, node-gitlab-runner."
     author: AHMZ
     options:
       # -----------------------------------------------------------------------
@@ -338,6 +338,13 @@ argument_specs:
         type: dict
         default: {}
         description: GOST configuration written verbatim as YAML to /etc/gost/config.yml (empty removes the file).
+      node_gost_instances:
+        type: dict
+        default: {}
+        description:
+          - "Additional independent gost@NAME services keyed by instance name. Omitted names are left alone."
+          - "Each entry requires a nonempty C(config) mapping and accepts C(enabled) (default true)."
+          - "Use C(state=absent) to stop, disable and remove a named unit and its configuration."
       node_gost_limit_nofile:
         type: raw
         default: 65535

@@ -46,7 +46,8 @@ Designed for **systemd** Linux. **Gather facts** must be enabled so `ansible_fac
 | `node-singbox` | sing-box |
 | `node-tools` | OS packages + CLI assets |
 | `node-bootstrap` | Dotfiles/bootstrap script (subset of tools) |
-| `node-gost` | GOST |
+| `node-gost` | GOST binary, default service and named instances |
+| `node-gost-instances` | Named instances only, using an already installed GOST binary |
 | `node-xui` | X-UI |
 | `node-docker` | Docker engine + plugins + units |
 | `node-exporter` | node_exporter |
@@ -58,7 +59,7 @@ Designed for **systemd** Linux. **Gather facts** must be enabled so `ansible_fac
 | Install / feature | Default (see `defaults/main.yml`) | Service / runtime toggle |
 |-------------------|-----------------------------------|---------------------------|
 | `node_singbox_install` | `{{ node_internet_restricted }}` (often `is_iran`) | `node_singbox_enabled` |
-| `node_gost_install` | `true` | `node_gost_enabled` |
+| `node_gost_install` | `true` | `node_gost_enabled` for the default service, `enabled` on each named instance |
 | `node_xui_install` | `false` | `node_xui_enabled` |
 | `node_docker_enabled` | `true` | `node_docker_enabled` (also starts/stops units; `false` stops and disables an existing Docker/containerd) |
 | `node_exporter_install` | `true` | `node_exporter_enabled` (`false` also stops an existing `node_exporter` unit) |
@@ -109,6 +110,18 @@ Unmapped CPU families fall back to the raw architecture string (downloads may **
 
 - **X-UI**: panel port defaults to `node_xui_port` and is managed by the role; the current CLI does not expose subscription-port management.
 - **GOST**: configuration is YAML in `node_gost_config`; see **`examples/gost.yml`**.
+  - **Named instances**: `node_gost_instances` (default `{}`) maps names to independent services.
+    Set `node_gost_install: true`. Each name starts with an ASCII letter or digit and uses up to 63
+    letters, digits, hyphens or underscores. Each entry has a nonempty GOST `config` mapping.
+    The role writes it to `/etc/gost/instances/NAME.yml` (root, 0600) and enables `gost@NAME.service`
+    by default. Set `enabled: false` to stop and disable it while retaining the files.
+    Set `state: absent` to stop, disable and remove the service and config before deleting the entry
+    from inventory. Omitted names are untouched.
+    A config edit restarts just its instance. Changes to the binary or `node_gost_limit_nofile` restart
+    every declared enabled instance. Use distinct listeners and device names. Store sensitive values
+    in the vault. Rotate external files separately and restart their consumers after rotation.
+    The default service alone uses `node_gost_enabled`, `node_gost_environment` and guard hooks.
+    Named services run as root. Restrict their listeners and routes independently before starting them.
   - **TLS**: `node_gost_tls_selfsigned` → `key.pem`/`cert.pem`; `node_gost_tls_trust_hosts` → pinned `ca.pem`.
   - **Service**: `node_gost_limit_nofile`, `node_gost_environment`.
   - **Guard**: `node_gost_egress_guard` rejects marked (`sockopts.mark`) traffic to private nets; `node_gost_ingress_allow` limits port sources and per-source connections/rate (`connlimit`, `rate`).

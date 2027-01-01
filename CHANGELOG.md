@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **node**: `node_gost_instances` manages independent systemd services with private configurations.
+  Use the `node-gost-instances` tag to reconcile just those services with an installed binary.
+
 ## [1.10.0] - 2026-12-31
 
 ### Added
