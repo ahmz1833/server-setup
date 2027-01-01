@@ -1,0 +1,8 @@
+---
+- name: Install EasyTier on the selected peers
+  hosts: mesh_peers
+  gather_facts: false
+  become: true
+  roles:
+    - role: ahmz1833.server_setup.mesh
+      mesh_install: true

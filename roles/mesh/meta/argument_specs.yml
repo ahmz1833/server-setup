@@ -1,0 +1,23 @@
+---
+argument_specs:
+  main:
+    short_description: Install a pinned EasyTier core on Linux x86_64 hosts.
+    description:
+      - Downloads through C(ahmz1833.server_setup.asset) and verifies the archive and binary before execution.
+      - Leaves network configuration, services and existing versions untouched.
+      - "Tags: mesh, mesh-install."
+    author: AHMZ
+    options:
+      mesh_install:
+        type: bool
+        default: false
+        description: Install and verify the binary. False skips management and preserves existing files.
+      mesh_version:
+        type: str
+        default: "2.7.2"
+        choices: ["2.7.2"]
+        description: EasyTier release with pinned Linux x86_64 digests.
+      mesh_release_root:
+        type: path
+        default: /usr/local/lib/easytier
+        description: Absolute, trusted parent directory for private version directories.

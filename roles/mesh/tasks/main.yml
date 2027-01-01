@@ -1,0 +1,5 @@
+---
+- name: Install a verified EasyTier core
+  ansible.builtin.import_tasks: install.yml
+  when: mesh_install | bool
+  tags: [mesh, mesh-install]

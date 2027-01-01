@@ -1,0 +1,7 @@
+---
+# Install only on hosts explicitly enrolled by the caller.
+mesh_install: false
+# Each supported version has two pinned digests in vars/main.yml.
+mesh_version: "2.7.2"
+# The role creates a private version directory under this path.
+mesh_release_root: /usr/local/lib/easytier
