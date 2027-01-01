@@ -9,7 +9,7 @@ Conventions: *req* = required. `raw` = any type (often templated or derived). An
 means it is derived from other variables/facts (see description) or is a large structure in
 `roles/<role>/defaults/main.yml`. `x[].y` = key `y` of each item in list `x`.
 
-Roles: [acme](#acme) · [apps](#apps) · [asset](#asset) · [core](#core) · [k3s](#k3s) · [mail](#mail) · [nginx](#nginx) · [node](#node) · [sandbox](#sandbox)
+Roles: [acme](#acme) · [apps](#apps) · [asset](#asset) · [core](#core) · [k3s](#k3s) · [mail](#mail) · [mesh](#mesh) · [nginx](#nginx) · [node](#node) · [sandbox](#sandbox)
 
 ## acme
 
@@ -322,6 +322,32 @@ Options: `core_enable_ipv6`, `core_firewall_allow_ping`, `core_firewall_block_sc
 | `mail_webmail_port` | raw | `"8888"` | Host port for SnappyMail, published on `127.0.0.1` only (put a reverse proxy in front). |
 | `mail_whitelist_label_key` | str | `"apps.ansible.prune.whitelist"` | Label key set on both containers (intended to protect them from the apps role's prune via `apps_prune.whitelist_labels`). |
 | `mail_whitelist_label_value` | str | `"true"` | Value of the `mail_whitelist_label_key` label. |
+
+## mesh
+
+**Install and manage equal EasyTier peers on Linux x86_64 hosts.**
+
+- Downloads through `ahmz1833.server_setup.asset` and verifies the archive and binary before execution.
+- Opt in separately to peer configuration, firewall rules, supervised routing and link recovery.
+- Tags: mesh, mesh-install, mesh-configure, mesh-service.
+
+| Variable | Type | Default | Description |
+|---|---|---|---|
+| `mesh_configure` | bool | `false` | Render a protected EasyTier configuration alongside the verified executable. |
+| `mesh_health` | dict | `{"interval": 3, "failures": 3, "successes": 5…` | Probe interval, failure and success rounds, retry delays in seconds and IPv4 packet size. |
+| `mesh_install` | bool | `false` | Install and verify the binary. False skips management and preserves existing files. |
+| `mesh_mtu` | int | `1500` | Usable encrypted tunnel MTU, 1280 to 1500. |
+| `mesh_network` | dict | `{}` | Network name, device, overlay, reserved ranges, members, groups, rules and optional transport profiles. |
+| `mesh_network_secret` | str | `""` | Vaulted high-entropy shared network credential. Rotate after member removal. |
+| `mesh_preference` | str | `"hops"` | Prefer fewer hops or lower latency in native routing. Choices: `hops`, `latency`. |
+| `mesh_private_key` | str | `""` | Vaulted base64 X25519 private key for the local peer only. |
+| `mesh_public_keys` | dict | `{}` | Exact mapping of inventory member names to base64 X25519 public keys. |
+| `mesh_release_root` | path | `"/usr/local/lib/easytier"` | Absolute, trusted parent directory for private version directories. |
+| `mesh_restart_seconds` | int | `5` | Delay after process failure. |
+| `mesh_rpc_port` | int | `0` | Explicit loopback management port for a running peer. Zero prevents startup. |
+| `mesh_service_state` | str | `"unmanaged"` | Manage systemd startup, shutdown and the peer guard. Choices: `unmanaged`, `started`, `stopped`. |
+| `mesh_services` | list[dict] | `[]` | Overlay service grants with peers, proto and port. |
+| `mesh_version` | str | `"2.7.2"` | EasyTier release with pinned Linux x86_64 digests. Choices: `2.7.2`. |
 
 ## nginx
 

@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+chain=SS-MESH-IN
+rule() { /usr/sbin/iptables -w 5 "$@"; }
+case "$1" in
+up)
+    /usr/sbin/nft -f {{ mesh_release_dir }}/guard.nft
+    rule -S "$chain" >/dev/null 2>&1 || rule -N "$chain"
+    rule -F "$chain"
+{% for wire in mesh_policy.wires if wire.incoming %}
+    rule -A "$chain" -s {{ wire.src }} -d {{ wire.dst }} -p {{ wire.proto }} --dport {{ wire.port }} -j ACCEPT
+{% endfor %}
+    rule -A "$chain" -i {{ mesh_policy.device }} -d {{ mesh_policy.local }} -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+{% for address in mesh_policy.addresses %}
+    rule -A "$chain" -i {{ mesh_policy.device }} -s {{ address }} -d {{ mesh_policy.local }} -p icmp --icmp-type echo-request -j ACCEPT
+{% endfor %}
+{% for grant in mesh_policy.grants %}
+    rule -A "$chain" -i {{ mesh_policy.device }} -s {{ grant.src }} -d {{ mesh_policy.local }} -p {{ grant.proto }} --dport {{ grant.port }} -j ACCEPT
+{% endfor %}
+    rule -A "$chain" -i {{ mesh_policy.device }} -j DROP
+    rule -C INPUT -j "$chain" 2>/dev/null || rule -I INPUT 1 -j "$chain"
+    ;;
+down)
+    while rule -C INPUT -j "$chain" 2>/dev/null; do rule -D INPUT -j "$chain"; done
+    if rule -S "$chain" >/dev/null 2>&1; then rule -F "$chain"; rule -X "$chain"; fi
+    # Keep the overlay fallback block until routing ownership is explicitly released.
+    ;;
+*) exit 2 ;;
+esac

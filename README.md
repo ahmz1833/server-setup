@@ -1,6 +1,6 @@
 # Ansible collection: `ahmz1833.server_setup`
 
-Roles for **Debian/Ubuntu**-style hosts: base hardening, edge Nginx (optional ModSecurity), TLS automation, Docker workloads, and optional SSH-into-container sandboxes. Binaries and static bundles are installed through a shared **`asset`** role used internally by **`node`**, **`nginx`**, and **`k3s`**.
+Roles for **Debian/Ubuntu**-style hosts: base hardening, edge Nginx (optional ModSecurity), TLS automation, Docker workloads, and optional SSH-into-container sandboxes. Binaries and static bundles are installed through a shared **`asset`** role used internally by **`node`**, **`nginx`**, **`mesh`**, and **`k3s`**.
 
 **Galaxy namespace:** [`ahmz1833`](https://galaxy.ansible.com/ui/namespaces/ahmz1833/) · **Collection name:** `server_setup` · **FQCN prefix:** `ahmz1833.server_setup.<role>`
 
@@ -159,6 +159,7 @@ GitHub Actions now automates this flow:
 | **`ahmz1833.server_setup.apps`** | Declarative `docker_container` stacks: deps, health wait, preserve mode, optional prune. |
 | **`ahmz1833.server_setup.sandbox`** | SSH on a dedicated port into per-user Docker sandboxes (`blockinfile` on `sshd_config`). |
 | **`ahmz1833.server_setup.k3s`** | Composable, property-driven K3s cluster provisioning, Day 0/1/2 lifecycle, firewall isolation, and host Nginx coexistence. |
+| **[`ahmz1833.server_setup.mesh`](roles/mesh/README.md)** | Verified EasyTier installs, symmetric peer configuration, guarded systemd services and automatic recovery. |
 | **`ahmz1833.server_setup.mail`** | Docker-based mail server (DKIM/DMARC/SPF), SSoT user management, and SnappyMail. |
 | **`ahmz1833.server_setup.asset`** | Generic download / extract / install helper (binaries, files, packages); dependency of other roles. |
 
@@ -309,7 +310,7 @@ Exact wiring is in each role’s `defaults/main.yml`.
 
 | Path | What |
 |---|---|
-| `roles/` | `core`, `node`, `nginx`, `acme`, `apps`, `sandbox`, `k3s`, `mail`, `asset` (each with README, defaults, argument specs, optional `examples/`) |
+| `roles/` | `core`, `node`, `nginx`, `acme`, `apps`, `sandbox`, `k3s`, `mesh`, `mail`, `asset` (each with README, defaults, argument specs, optional `examples/`) |
 | `docs/` | IaC standard, security, operations, debugging, toolchain, generated roles index |
 | `examples/` | complete example projects (`starter`, `multi-env-cluster`, `fleet`) |
 | `skills/` | AI agent skills (`infra-iac`, `infra-bootstrap`, `server-setup-dev`, `server-diagnostics`) |

@@ -1,0 +1,7 @@
+---
+mesh_release_dir: "{{ mesh_release_root }}/{{ mesh_version }}"
+mesh_releases:
+  "2.7.2":
+    archive: 5778924eea15fc83f5019cbc26f578bb7d20e9e597c9306244d3561304b1329f
+    core: f49cfa5474989eddae1bff258846437fc9cee2b5d0ea5dbe0343e63c36aa9366
+    cli: 04c8b19a8c3058b09d6abbf2b4fdc08f8b17ad75e2b8b256a4e8d9df7bbee6b6

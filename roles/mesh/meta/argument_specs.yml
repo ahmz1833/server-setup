@@ -1,0 +1,76 @@
+---
+argument_specs:
+  main:
+    short_description: Install and manage equal EasyTier peers on Linux x86_64 hosts.
+    description:
+      - Downloads through C(ahmz1833.server_setup.asset) and verifies the archive and binary before execution.
+      - Opt in separately to peer configuration, firewall rules, supervised routing and link recovery.
+      - "Tags: mesh, mesh-install, mesh-configure, mesh-service."
+    author: AHMZ
+    options:
+      mesh_install:
+        type: bool
+        default: false
+        description: Install and verify the binary. False skips management and preserves existing files.
+      mesh_version:
+        type: str
+        default: "2.7.2"
+        choices: ["2.7.2"]
+        description: EasyTier release with pinned Linux x86_64 digests.
+      mesh_release_root:
+        type: path
+        default: /usr/local/lib/easytier
+        description: Absolute, trusted parent directory for private version directories.
+      mesh_configure:
+        type: bool
+        default: false
+        description: Render a protected EasyTier configuration alongside the verified executable.
+      mesh_network:
+        type: dict
+        default: {}
+        description: Network name, device, overlay, reserved ranges, members, groups, rules and optional transport profiles.
+      mesh_public_keys:
+        type: dict
+        default: {}
+        description: Exact mapping of inventory member names to base64 X25519 public keys.
+      mesh_private_key:
+        type: str
+        default: ""
+        no_log: true
+        description: Vaulted base64 X25519 private key for the local peer only.
+      mesh_network_secret:
+        type: str
+        default: ""
+        no_log: true
+        description: Vaulted high-entropy shared network credential. Rotate after member removal.
+      mesh_service_state:
+        type: str
+        choices: [unmanaged, started, stopped]
+        default: unmanaged
+        description: Manage systemd startup, shutdown and the peer guard.
+      mesh_mtu:
+        type: int
+        default: 1500
+        description: Usable encrypted tunnel MTU, 1280 to 1500.
+      mesh_preference:
+        type: str
+        choices: [hops, latency]
+        default: hops
+        description: Prefer fewer hops or lower latency in native routing.
+      mesh_rpc_port:
+        type: int
+        default: 0
+        description: Explicit loopback management port for a running peer. Zero prevents startup.
+      mesh_services:
+        type: list
+        elements: dict
+        default: []
+        description: Overlay service grants with peers, proto and port.
+      mesh_restart_seconds:
+        type: int
+        default: 5
+        description: Delay after process failure.
+      mesh_health:
+        type: dict
+        default: {interval: 3, failures: 3, successes: 5, cooldown: 30, max_cooldown: 600, packet_size: 1280}
+        description: Probe interval, failure and success rounds, retry delays in seconds and IPv4 packet size.

@@ -4,7 +4,7 @@ set -euo pipefail
 
 INTERVAL="${HOST_FIREWALL_INTERVAL:-{{ core_firewall_enforce_interval | default(300) }}}"
 # Chains kept ahead of HOST-FIREWALL when present
-PRE_CHAINS="{{ core_firewall_pre_chains | default([]) | join(' ') }}"
+PRE_CHAINS="{% if mesh_service_state | default('unmanaged') == 'started' %}SS-MESH-IN {% endif %}{{ core_firewall_pre_chains | default([]) | join(' ') }}"
 
 enforce() { # $1=iptables|ip6tables
   local ipt=$1 want="" c i=2

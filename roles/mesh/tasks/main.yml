@@ -1,0 +1,80 @@
+---
+- name: Install a verified EasyTier core
+  ansible.builtin.import_tasks: install.yml
+  when: mesh_install | bool
+  tags: [mesh, mesh-install, mesh-configure, mesh-service]
+
+- name: Check runtime requirements before changing peer files
+  when: mesh_service_state == 'started'
+  tags: [mesh, mesh-service, mesh-configure]
+  vars:
+    mesh_policy: >-
+      {{ mesh_network | ahmz1833.server_setup.mesh_runtime(inventory_hostname, mesh_rpc_port,
+         mesh_services, mesh_health, mesh_release_dir, mesh_mtu) }}
+  block:
+    - name: Require a verified release, runtime settings and protected configuration
+      ansible.builtin.assert:
+        that:
+          - mesh_install | bool and mesh_configure | bool
+          - mesh_restart_seconds is integer and 1 <= mesh_restart_seconds <= 300
+          - not mesh_release_root.startswith(('/tmp/', '/home/', '/root/', '/var/tmp/'))
+          - mesh_policy.wires | length > 0
+          - mesh_policy.wires | map(attribute='port') | map('string') | intersect([core_ssh_port | default(22) | string]) | length == 0
+          - mesh_rpc_port | string != core_ssh_port | default(22) | string
+      no_log: true
+
+    - name: Check systemd, TUN, filter tools and probe utilities
+      ansible.builtin.shell: |
+        set -eu
+        test -d /run/systemd/system
+        test -c /dev/net/tun
+        command -v ss ip systemctl >/dev/null
+        for binary in /usr/sbin/iptables /usr/sbin/nft /usr/bin/ping /usr/bin/python3; do
+          test -x "$binary"
+        done
+      changed_when: false
+      check_mode: false
+
+    - name: Reject TUN, local listener, route and management socket collisions
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -c
+          - "{{ lookup('ansible.builtin.file', role_path ~ '/files/mesh-preflight.py') }}"
+        stdin: "{{ mesh_policy | to_json }}"
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+- name: Prepare this peer without activating traffic
+  when: mesh_configure | bool and mesh_service_state != 'stopped'
+  tags: [mesh, mesh-configure, mesh-service]
+  block:
+    - name: Require installation and configuration together
+      ansible.builtin.assert:
+        that:
+          - mesh_install | bool
+          - mesh_files is defined
+        fail_msg: Run the full mesh role with mesh_install enabled to verify the executable first.
+
+    - name: Write only the local peer configuration
+      ansible.builtin.copy:
+        content: >-
+          {{ mesh_network | ahmz1833.server_setup.mesh_peer(inventory_hostname, mesh_public_keys,
+             mesh_private_key, mesh_network_secret, mesh_mtu, mesh_preference) }}
+        dest: "{{ mesh_release_dir }}/mesh.toml"
+        owner: root
+        group: root
+        mode: '0600'
+        follow: false
+        validate: >-
+          {{ mesh_release_dir }}/easytier-core --disable-env-parsing --console-log-level off --file-log-level off
+          --state-dir {{ mesh_release_dir }} -c %s --check-config
+      no_log: true
+      diff: false
+      register: mesh_toml
+
+- name: Manage the local mesh peer
+  ansible.builtin.import_tasks: service.yml
+  when: mesh_service_state != 'unmanaged'
+  tags: [mesh, mesh-service]
