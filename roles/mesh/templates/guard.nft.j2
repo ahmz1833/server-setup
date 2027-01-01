@@ -1,0 +1,54 @@
+add table inet mesh_guard
+flush table inet mesh_guard
+table inet mesh_guard {
+    set quarantine { type ipv4_addr; flags timeout; }
+    chain receive {
+        type filter hook prerouting priority -310; policy accept;
+{% for wire in mesh_policy.wires %}
+{% if wire.incoming %}
+        ip saddr @quarantine ip daddr {{ wire.dst }} {{ wire.proto }} dport {{ wire.port }} drop
+{% else %}
+        ip saddr @quarantine ip daddr {{ wire.src }} {{ wire.proto }} sport {{ wire.port }} drop
+{% endif %}
+{% endfor %}
+{% for wire in mesh_policy.wires if wire.incoming %}
+        ip saddr {{ wire.src }} ip daddr {{ wire.dst }} {{ wire.proto }} dport {{ wire.port }} accept
+{% endfor %}
+{% for wire in mesh_policy.wires if wire.incoming %}
+        ip daddr {{ wire.dst }} {{ wire.proto }} dport {{ wire.port }} drop
+{% endfor %}
+        iifname "{{ mesh_policy.device }}" ip saddr { {{ mesh_policy.addresses | join(', ') }} } ip daddr {{ mesh_policy.local }} return
+        iifname "{{ mesh_policy.device }}" drop
+        ip daddr {{ mesh_policy.overlay }} drop
+        ip saddr {{ mesh_policy.overlay }} drop
+    }
+    chain input {
+        type filter hook input priority -5; policy accept;
+        iifname "{{ mesh_policy.device }}" ct state established,related accept
+        iifname "{{ mesh_policy.device }}" icmp type echo-request accept
+{% for rule in mesh_policy.grants %}
+        iifname "{{ mesh_policy.device }}" ip saddr {{ rule.src }} {{ rule.proto }} dport {{ rule.port }} accept
+{% endfor %}
+        iifname "{{ mesh_policy.device }}" counter drop
+    }
+    chain send {
+        type filter hook output priority -5; policy accept;
+        ip daddr 127.0.0.1 tcp dport {{ mesh_rpc_port }} meta skuid != 0 drop
+{% for wire in mesh_policy.wires %}
+{% if wire.incoming %}
+        ip daddr @quarantine ip saddr {{ wire.dst }} {{ wire.proto }} sport {{ wire.port }} drop
+{% else %}
+        ip daddr @quarantine ip saddr {{ wire.src }} {{ wire.proto }} dport {{ wire.port }} drop
+{% endif %}
+{% endfor %}
+        oifname "{{ mesh_policy.device }}" ip saddr {{ mesh_policy.local }} ip daddr { {{ mesh_policy.addresses | join(', ') }} } accept
+        oifname "{{ mesh_policy.device }}" drop
+        ip daddr {{ mesh_policy.overlay }} drop
+        ip saddr {{ mesh_policy.overlay }} drop
+    }
+    chain transit {
+        type filter hook forward priority -310; policy accept;
+        oifname "{{ mesh_policy.device }}" counter drop
+        iifname "{{ mesh_policy.device }}" counter drop
+    }
+}

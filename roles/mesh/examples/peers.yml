@@ -1,0 +1,38 @@
+---
+- name: Prepare an equal-peer mesh
+  hosts: mesh_peers
+  become: true
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    mesh_install: true
+    mesh_configure: true
+    mesh_network_secret: "{{ vault_mesh_network_secret }}"
+    mesh_public_keys: "{{ vault_mesh_public_keys }}"
+    mesh_private_key: "{{ vault_mesh_private_key }}"
+    mesh_network:
+      name: example
+      device: etmesh
+      require_redundancy: true
+      overlay: 198.51.100.0/24
+      reserved_cidrs: [192.0.2.0/24, 203.0.113.0/24]
+      groups: [office, remote]
+      members:
+        east: {group: office, address: 192.0.2.1, ipv4: 198.51.100.1}
+        west: {group: office, address: 192.0.2.2, ipv4: 198.51.100.2, listen_profile_set: secure}
+        south: {group: remote, address: 192.0.2.3, ipv4: 198.51.100.3, dial_only: true}
+      profiles:
+        stream: {transport: wss, port: 18443}
+        alternate: {transport: tcp, port: 18444}
+        local: {transport: quic, port: 18445}
+      profile_sets:
+        secure: [stream]
+        remote_paths: [stream, alternate]
+      rules:
+        - {from: office, to: office, profile: local}
+        - {from: remote, to: office, profile_set: remote_paths}
+      overrides:
+        - {dialer: south, listener: west, profile: alternate}
+  roles:
+    - role: ahmz1833.server_setup.mesh

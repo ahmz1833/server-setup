@@ -5,3 +5,29 @@ mesh_install: false
 mesh_version: "2.7.2"
 # The role creates a private version directory under this path.
 mesh_release_root: /usr/local/lib/easytier
+# Render a private peer file. No service or routes are activated.
+mesh_configure: false
+# Supply the network and exact public pin set through inventory.
+mesh_network: {}
+mesh_public_keys: {}
+# Supply only this host's private key and the network secret through vault.
+mesh_private_key: ""
+mesh_network_secret: ""
+# Only started creates a service. Unmanaged leaves the running state alone.
+mesh_service_state: unmanaged
+# Usable inner IPv4 MTU and native route preference, tunable per member.
+mesh_mtu: 1500
+mesh_preference: hops
+# Explicit loopback RPC port. Required for a running service.
+mesh_rpc_port: 0
+# Inbound services on this peer's overlay address only.
+mesh_services: []
+# Supervision and data-plane failure thresholds, in seconds or probe rounds.
+mesh_restart_seconds: 5
+mesh_health:
+  interval: 3
+  failures: 3
+  successes: 5
+  cooldown: 30
+  max_cooldown: 600
+  packet_size: 1280

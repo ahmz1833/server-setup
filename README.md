@@ -159,7 +159,7 @@ GitHub Actions now automates this flow:
 | **`ahmz1833.server_setup.apps`** | Declarative `docker_container` stacks: deps, health wait, preserve mode, optional prune. |
 | **`ahmz1833.server_setup.sandbox`** | SSH on a dedicated port into per-user Docker sandboxes (`blockinfile` on `sshd_config`). |
 | **`ahmz1833.server_setup.k3s`** | Composable, property-driven K3s cluster provisioning, Day 0/1/2 lifecycle, firewall isolation, and host Nginx coexistence. |
-| **[`ahmz1833.server_setup.mesh`](roles/mesh/README.md)** | Opt-in, verified EasyTier installation on Linux x86_64 peers. Leaves routes and services unchanged. |
+| **[`ahmz1833.server_setup.mesh`](roles/mesh/README.md)** | Verified EasyTier installs, symmetric peer configuration, guarded systemd services and automatic recovery. |
 | **`ahmz1833.server_setup.mail`** | Docker-based mail server (DKIM/DMARC/SPF), SSoT user management, and SnappyMail. |
 | **`ahmz1833.server_setup.asset`** | Generic download / extract / install helper (binaries, files, packages); dependency of other roles. |
 

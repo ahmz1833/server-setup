@@ -1,0 +1,31 @@
+[Unit]
+Description=EasyTier mesh peer
+After=network-online.target netfilter-persistent.service
+Wants=network-online.target server-setup-mesh-health.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory={{ mesh_release_dir }}
+ExecStartPre={{ mesh_release_dir }}/firewall up
+ExecStart={{ mesh_release_dir }}/easytier-core --disable-env-parsing --console-log-level off --file-log-level off {{ '' if mesh_policy.wires | selectattr('incoming') | list else '--no-listener ' }}--rpc-portal 127.0.0.1:{{ mesh_rpc_port }} --state-dir /run/server-setup-mesh -c {{ mesh_release_dir }}/mesh.toml
+ExecStopPost={{ mesh_release_dir }}/firewall down
+RuntimeDirectory=server-setup-mesh
+RuntimeDirectoryMode=0700
+Restart=always
+RestartSec={{ mesh_restart_seconds }}
+TimeoutStopSec=10
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ProtectKernelModules=true
+ProtectControlGroups=true
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+LimitCORE=0
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=multi-user.target

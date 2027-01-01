@@ -68,7 +68,7 @@
   ansible.builtin.include_role:
     name: ahmz1833.server_setup.asset
     apply:
-      tags: [mesh, mesh-install]
+      tags: [mesh, mesh-install, mesh-configure, mesh-service]
   vars:
     asset_name: easytier-release
     asset_type: file

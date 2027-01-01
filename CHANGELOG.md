@@ -6,7 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - **mesh** installs a pinned EasyTier core on Linux x86_64 peers. It checks both
-  release digests before execution and leaves services and routes unchanged.
+  release digests before execution. Separate options enable symmetric peer configuration,
+  per-link transport profiles, service supervision, restricted ingress and automatic retries.
 
 ## [1.10.0] - 2026-12-31
 

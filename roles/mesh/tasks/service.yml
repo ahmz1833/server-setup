@@ -1,0 +1,166 @@
+---
+- name: Check whether a managed peer unit exists
+  ansible.builtin.stat:
+    path: /etc/systemd/system/server-setup-mesh.service
+  register: mesh_unit
+
+- name: Stop and disable the peer and its health monitor
+  ansible.builtin.systemd_service:
+    name: server-setup-mesh.service
+    enabled: false
+    state: stopped
+  when: mesh_service_state == 'stopped' and mesh_unit.stat.exists
+
+- name: Configure a supervised peer
+  when: mesh_service_state == 'started'
+  vars:
+    mesh_policy: >-
+      {{ mesh_network | ahmz1833.server_setup.mesh_runtime(inventory_hostname, mesh_rpc_port,
+         mesh_services, mesh_health, mesh_release_dir, mesh_mtu) }}
+  block:
+    - name: Extract only the digest-verified management client
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -c
+          - |
+            import hashlib, os, sys, tempfile, zipfile
+            from pathlib import Path
+            os.umask(0o077)
+            with zipfile.ZipFile("release.zip") as archive:
+                data = archive.read("easytier-linux-x86_64/easytier-cli")
+            if hashlib.sha256(data).hexdigest() != sys.argv[1]:
+                sys.exit("Unexpected EasyTier CLI")
+            with tempfile.TemporaryDirectory(dir=".") as work:
+                path = Path(work) / "cli"
+                path.write_bytes(data)
+                path.chmod(0o700)
+                os.link(path, "easytier-cli")
+          - "{{ mesh_releases[mesh_version].cli }}"
+        chdir: "{{ mesh_release_dir }}"
+        creates: "{{ mesh_release_dir }}/easytier-cli"
+      when: not ansible_check_mode or mesh_files.results[0].stat.exists
+
+    - name: Verify the local management client
+      ansible.builtin.stat:
+        path: "{{ mesh_release_dir }}/easytier-cli"
+        checksum_algorithm: sha256
+        get_mime: false
+      register: mesh_cli
+      failed_when: >-
+        not (ansible_check_mode and not mesh_cli.stat.exists) and
+        not (mesh_cli.stat.isreg and mesh_cli.stat.uid == 0 and mesh_cli.stat.mode == '0700' and
+        mesh_cli.stat.checksum == mesh_releases[mesh_version].cli)
+
+    - name: Install the data path monitor
+      ansible.builtin.copy:
+        src: mesh-health.py
+        dest: "{{ mesh_release_dir }}/mesh-health.py"
+        owner: root
+        group: root
+        mode: '0700'
+      register: mesh_monitor
+
+    - name: Install protected peer observations and validate probe thresholds
+      ansible.builtin.copy:
+        content: "{{ mesh_policy.health | to_json }}"
+        dest: "{{ mesh_release_dir }}/health.json"
+        owner: root
+        group: root
+        mode: '0600'
+        validate: "/usr/bin/python3 -B {{ mesh_release_dir }}/mesh-health.py --check %s"
+      register: mesh_observations
+      no_log: true
+      diff: false
+
+    - name: Install scoped packet filters before enabling the peer
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ mesh_release_dir }}/{{ item.dest }}"
+        owner: root
+        group: root
+        mode: "{{ item.mode }}"
+        validate: "{{ item.validate }}"
+      loop:
+        - {src: guard.nft.j2, dest: guard.nft, mode: '0600', validate: '/usr/sbin/nft -c -f %s'}
+        - {src: firewall.sh.j2, dest: firewall, mode: '0700', validate: '/bin/bash -n %s'}
+      register: mesh_guard
+      diff: false
+      no_log: true
+
+    - name: Install peer and health units
+      ansible.builtin.template:
+        src: "{{ item }}.service.j2"
+        dest: "/etc/systemd/system/server-setup-{{ item }}.service"
+        owner: root
+        group: root
+        mode: '0644'
+      loop: [mesh, mesh-health]
+      register: mesh_units
+      diff: false
+      no_log: true
+
+    # A previous configure-only run or interrupted rollout may have staged files.
+    - name: Compare disk state with the last successful activation
+      ansible.builtin.shell: |
+        set -euo pipefail
+        sha256sum mesh.toml health.json mesh-health.py firewall guard.nft \
+          /etc/systemd/system/server-setup-mesh{,-health}.service | sha256sum | cut -d ' ' -f1
+        if test -f .activated; then cat .activated; fi
+      args:
+        executable: /bin/bash
+        chdir: "{{ mesh_release_dir }}"
+      register: mesh_generation
+      changed_when: false
+      when: not ansible_check_mode
+      no_log: true
+
+    - name: Enable the peer and reconcile changed configuration
+      ansible.builtin.systemd_service:
+        name: server-setup-mesh.service
+        daemon_reload: "{{ mesh_dirty }}"
+        enabled: true
+        state: "{{ 'restarted' if mesh_dirty else 'started' }}"
+      vars:
+        mesh_dirty: >-
+          {{ mesh_units.changed or mesh_guard.changed or mesh_monitor.changed or
+             mesh_observations.changed or mesh_toml.changed or
+             (not ansible_check_mode and (mesh_generation.stdout_lines | length != 2 or
+             mesh_generation.stdout_lines[0] != mesh_generation.stdout_lines[1])) }}
+      when: not ansible_check_mode or mesh_unit.stat.exists
+
+    - name: Restore the peer monitor if independently stopped
+      ansible.builtin.systemd_service:
+        name: server-setup-mesh-health.service
+        state: started
+      when: not ansible_check_mode
+
+    - name: Confirm the configured interface and monitor started
+      ansible.builtin.shell: |
+        set -euo pipefail
+        systemctl is-active --quiet server-setup-mesh.service
+        systemctl is-active --quiet server-setup-mesh-health.service
+        ip -o link show dev {{ mesh_policy.device }} up | grep -q 'mtu {{ mesh_mtu }} '
+        ip -o -4 addr show dev {{ mesh_policy.device }} | grep -Fq 'inet {{ mesh_policy.local }}/'
+        /usr/sbin/nft list table inet mesh_guard >/dev/null
+        /usr/sbin/iptables -w 5 -C INPUT -j SS-MESH-IN
+      args:
+        executable: /bin/bash
+      changed_when: false
+      register: mesh_ready
+      until: mesh_ready.rc == 0
+      retries: 12
+      delay: 2
+      when: not ansible_check_mode
+      no_log: true
+
+    - name: Record the verified activation for subsequent reconciliation
+      ansible.builtin.copy:
+        content: "{{ mesh_generation.stdout_lines[0] }}"
+        dest: "{{ mesh_release_dir }}/.activated"
+        owner: root
+        group: root
+        mode: '0600'
+      when: not ansible_check_mode
+      diff: false
+      no_log: true

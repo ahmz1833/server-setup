@@ -1,0 +1,21 @@
+[Unit]
+Description=EasyTier direct link health
+After=server-setup-mesh.service
+PartOf=server-setup-mesh.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory={{ mesh_release_dir }}
+ExecStart=/usr/bin/python3 -B {{ mesh_release_dir }}/mesh-health.py {{ mesh_release_dir }}/health.json
+Restart=always
+RestartSec={{ mesh_restart_seconds }}
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelModules=true
+ProtectControlGroups=true
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+LimitCORE=0
